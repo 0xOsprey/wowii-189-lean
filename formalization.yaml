@@ -97,3 +97,28 @@ status:
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+      tool_setup: "Lean 4 v4.36.0 local lake build --trust=0 + Mathlib cache + Palomar verification"
+      cost:
+        wall_time: "2 hours"
+        spend_usd: "subscription-based usage"
+        hardware: "Apple Silicon local workstation"
+      prompting_notes: "Combined Python/Z3 structural & counterexample search with pure-Mathlib Lean 4 proofs (zero non-standard axioms or imports)."
+  notes: "Built collaboratively by 0xOsprey and Antigravity; kernel-verified with --trust=0 and autoImplicit=false."
+
+fidelity:
+  divergences: >
+    Results use pure Mathlib primitives (`SimpleGraph`, `SimpleGraph.Connected`, `SimpleGraph.Walk.IsHamiltonian`,
+    `SimpleGraph.degree`, `SimpleGraph.dist`, `SimpleGraph.ediam`, `SimpleGraph.induce`) without importing
+    `FormalConjectures`. The expressions for `secondSmallestDegree` and `distEven` match `GraphConjecture189.lean`
+    and `FormalConjecturesForMathlib`.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - name: "0xOsprey"
+  notes: "Verified locally via `lake build --trust=0`, zero sorry/axiom grep, and `#print axioms` strictly [propext, Classical.choice, Quot.sound]."
