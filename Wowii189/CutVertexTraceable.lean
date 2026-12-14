@@ -141,7 +141,7 @@ private lemma two_components_structure [Nontrivial α]
     have hS₂_eq : S₂.card = σ := by omega
     exact ⟨hE₁_eq, hO₁_eq, hE₂_zero, hS₂_eq⟩
 
-private lemma compVerts_closed {G : SimpleGraph α} {c : α}
+lemma compVerts_closed {G : SimpleGraph α} {c : α}
     (C : (G.induce {v : α | v ≠ c}).ConnectedComponent)
     {v w : α} (hv : v ∈ compVerts G c C) (hadj : G.Adj v w) :
     w = c ∨ w ∈ compVerts G c C := by
@@ -155,7 +155,7 @@ private lemma compVerts_closed {G : SimpleGraph α} {c : α}
       (SimpleGraph.Adj.reachable (show (G.induce {x : α | x ≠ c}).Adj ⟨v, hvc⟩ ⟨w, hwc⟩ from hadj)).symm
 
 omit [Fintype α] [DecidableEq α] in
-private lemma getVert_injOn_of_isPath {G : SimpleGraph α} {u v : α}
+lemma getVert_injOn_of_isPath {G : SimpleGraph α} {u v : α}
     {p : G.Walk u v} (hp : p.IsPath) {i j : ℕ}
     (hi : i ≤ p.length) (hj : j ≤ p.length) (heq : p.getVert i = p.getVert j) :
     i = j := by
@@ -163,7 +163,7 @@ private lemma getVert_injOn_of_isPath {G : SimpleGraph α} {u v : α}
   exact (List.Nodup.getElem_inj_iff hp.support_nodup).mp heq
 
 omit [Fintype α] [DecidableEq α] in
-private lemma walk_rotate_contradiction {G : SimpleGraph α} {c v_end u : α}
+lemma walk_rotate_contradiction {G : SimpleGraph α} {c v_end u : α}
     (p : G.Walk c v_end) (hp_path : p.IsPath) (hu_nmem : u ∉ p.support)
     {L : ℕ} (hp_len : p.length = L)
     {x : α} (p₁ : G.Walk c x) (p₂ : G.Walk x v_end)
@@ -206,7 +206,7 @@ private lemma walk_rotate_contradiction {G : SimpleGraph α} {c v_end u : α}
         hperm.nodup_iff.mpr (List.nodup_cons.mpr ⟨hu_nmem, hp_path.support_nodup⟩)
       exact ⟨q', Walk.IsPath.mk' hq'_nodup, hq'_len, hperm⟩
 
-private lemma exists_ham_path_from_root_of_card_lt_two_sigma
+lemma exists_ham_path_from_root_of_card_lt_two_sigma
     (G : SimpleGraph α) [DecidableRel G.Adj]
     (c : α) (S : Finset α) (hcS : c ∉ S)
     (hS_adj : ∃ v ∈ S, G.Adj c v)
@@ -504,11 +504,10 @@ private lemma dist_two_adj_mid {G : SimpleGraph α} (h : G.Connected)
           | nil => exact ⟨x, hcx, hxw⟩
           | cons _ _ => simp at hp2
 
-private lemma exists_ham_path_from_root_of_card_eq_two_sigma [Nontrivial α]
+lemma exists_ham_path_from_root_of_card_eq_two_sigma [Nontrivial α]
     (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
     (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
       1 + secondSmallestDegree G)
-    (_hmin : ∀ v : α, secondSmallestDegree G ≤ G.degree v)
     {c : α} {C₁ C₂ : (G.induce {v : α | v ≠ c}).ConnectedComponent}
     (h₁₂ : C₁ ≠ C₂)
     (hE₁ : ((compVerts G c C₁).filter fun w => Even (G.dist c w)).card = secondSmallestDegree G)
@@ -819,7 +818,7 @@ private lemma exists_ham_path_from_root_of_card_eq_two_sigma [Nontrivial α]
     · exact hp_E w (Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨hwS₁, hev⟩))
     · exact hp_O w (Finset.mem_toList.mpr (Finset.mem_filter.mpr ⟨hwS₁, hev⟩))
 
-private lemma glue_paths_at_cutVertex {G : SimpleGraph α}
+lemma glue_paths_at_cutVertex {G : SimpleGraph α}
     {c a b : α} {C₁ C₂ : (G.induce {v : α | v ≠ c}).ConnectedComponent}
     (h₁₂ : C₁ ≠ C₂)
     (hcover : ∀ w : α, w = c ∨ w ∈ compVerts G c C₁ ∨ w ∈ compVerts G c C₂)
@@ -897,7 +896,7 @@ theorem conjecture189_of_cutVertex_of_minDegree_ge [Nontrivial α]
         (fun _ hv _ hadj => compVerts_closed C₁ hv hadj)
         σ (fun v _ => hmin v) hlt₁
     · obtain ⟨hE₁, hO₁, hE₂, hS₂_eq⟩ := hsplit₁ heq₁
-      exact exists_ham_path_from_root_of_card_eq_two_sigma G h hσ hmin h₁₂ hE₁ hO₁ hE₂ hS₂_eq
+      exact exists_ham_path_from_root_of_card_eq_two_sigma G h hσ h₁₂ hE₁ hO₁ hE₂ hS₂_eq
   -- Side C₂ Hamiltonian path from c (either < 2σ or by symmetry of two_components_structure / size check)
   have hp₂ : ∃ b ∈ compVerts G c C₂, ∃ p : G.Walk c b,
       p.IsPath ∧ (∀ x ∈ p.support, x = c ∨ x ∈ compVerts G c C₂) ∧
@@ -982,7 +981,7 @@ theorem conjecture189_of_cutVertex_of_minDegree_ge [Nontrivial α]
       change ((compVerts G c C₂).filter fun w => ¬ Even (G.dist c w)).card = secondSmallestDegree G at hO₂_eq
       change ((compVerts G c C₁).filter fun w => Even (G.dist c w)).card = 0 at hE₁_zero
       change (compVerts G c C₁).card = secondSmallestDegree G at hS₁_eq
-      exact exists_ham_path_from_root_of_card_eq_two_sigma G h hσ hmin h₁₂.symm hE₂_eq hO₂_eq hE₁_zero hS₁_eq
+      exact exists_ham_path_from_root_of_card_eq_two_sigma G h hσ h₁₂.symm hE₂_eq hO₂_eq hE₁_zero hS₁_eq
   obtain ⟨a, _, p₁, hp₁_path, hp₁_supp, hp₁_cov⟩ := hp₁
   obtain ⟨b, _, p₂, hp₂_path, hp₂_supp, hp₂_cov⟩ := hp₂
   exact ⟨a, b, p₁.reverse.append p₂,
