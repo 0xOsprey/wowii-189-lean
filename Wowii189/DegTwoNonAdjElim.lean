@@ -698,7 +698,7 @@ lemma SimpleCycle.arcWalk_mem_support {G : SimpleGraph α} (C : SimpleCycle G)
     exact ⟨t, (C.arcWalk_getVert start k hk t ht_le).trans ht_eq, ht_le⟩
 
 omit [Fintype α] [DecidableEq α] in
-private lemma mod_add_ne_mod_of_pos_lt_dn (a d m : ℕ) (hd0 : 0 < d) (hdm : d < m) :
+lemma mod_add_ne_mod_of_pos_lt_dn (a d m : ℕ) (hd0 : 0 < d) (hdm : d < m) :
     a % m ≠ (a + d) % m := by
   intro heq
   have hm : 0 < m := by omega
@@ -1837,7 +1837,7 @@ def SimpleCycle.cycDist {G : SimpleGraph α} (C : SimpleCycle G) (i j : Fin C.le
   (j.val + C.len - i.val) % C.len
 
 omit [Fintype α] [DecidableEq α] in
-private lemma cycDist_props_dn {G : SimpleGraph α} (C : SimpleCycle G) {i j : Fin C.len}
+lemma cycDist_props_dn {G : SimpleGraph α} (C : SimpleCycle G) {i j : Fin C.len}
     (hne : i ≠ j) :
     1 ≤ C.cycDist i j ∧ C.cycDist i j < C.len ∧
     C.cycDist i j + C.cycDist j i = C.len ∧
@@ -1869,7 +1869,7 @@ private lemma cycDist_props_dn {G : SimpleGraph α} (C : SimpleCycle G) {i j : F
     exact Nat.mod_eq_of_lt hj
 
 omit [Fintype α] in
-private lemma longest_cycle_gap_of_disjoint_path {G : SimpleGraph α}
+lemma longest_cycle_gap_of_disjoint_path {G : SimpleGraph α}
     {w : α} (C : SimpleCycle G) (havoid : ∀ idx : Fin C.len, C.verts idx ≠ w)
     (hC_max : ∀ C' : SimpleCycle G, (∀ idx : Fin C'.len, C'.verts idx ≠ w) → C'.len ≤ C.len)
     {u v : α} (r : G.Walk u v) (hr : r.IsPath)
@@ -1925,7 +1925,7 @@ private lemma longest_cycle_gap_of_disjoint_path {G : SimpleGraph α}
   omega
 
 omit [Fintype α] in
-private lemma longest_cycle_no_consec_nbr {G : SimpleGraph α}
+lemma longest_cycle_no_consec_nbr {G : SimpleGraph α}
     {w : α} (C : SimpleCycle G) (havoid : ∀ idx : Fin C.len, C.verts idx ≠ w)
     (hC_max : ∀ C' : SimpleCycle G, (∀ idx : Fin C'.len, C'.verts idx ≠ w) → C'.len ≤ C.len)
     {z : α} (hz_nC : z ∉ C.vertSet) (hzw : z ≠ w) (i : Fin C.len) :
@@ -1982,7 +1982,7 @@ private lemma cycDist_eq_of_add_mod_dn {G : SimpleGraph α} (C : SimpleCycle G)
     omega
 
 omit [Fintype α] in
-private lemma longest_cycle_succ_indep {G : SimpleGraph α}
+lemma longest_cycle_succ_indep {G : SimpleGraph α}
     {w : α} (C : SimpleCycle G) (havoid : ∀ idx : Fin C.len, C.verts idx ≠ w)
     (hC_max : ∀ C' : SimpleCycle G, (∀ idx : Fin C'.len, C'.verts idx ≠ w) → C'.len ≤ C.len)
     {z : α} (hz_nC : z ∉ C.vertSet) (hzw : z ≠ w) {i j : Fin C.len} (hij : i ≠ j)
@@ -2353,7 +2353,7 @@ theorem cyclic_gap_sum_bound (N : ℕ) (hN : 3 ≤ N) (A_u A_v : Finset (Fin N))
       2 * (A_u ∪ A_v).card + ((A_u ∩ A_v).card + 1) * ℓ ≤ N) :=
   cyclic_gap_sum_bound_aux N hN A_u A_v (A_u ∪ A_v).card rfl hm2 hu_ne hv_ne ℓ hgap2 hgap_cross
 
-private lemma longest_path_in_finset_dn {G : SimpleGraph α} [DecidableRel G.Adj]
+lemma longest_path_in_finset_dn {G : SimpleGraph α} [DecidableRel G.Adj]
     (O : Finset α) {u₀ v₀ : α} (hu₀ : u₀ ∈ O) (hv₀ : v₀ ∈ O) (huv₀ : G.Adj u₀ v₀) :
     ∃ ℓ : ℕ, 1 ≤ ℓ ∧ ∃ u v : α, ∃ q : G.Walk u v,
       q.IsPath ∧ q.length = ℓ ∧ (∀ z ∈ q.support, z ∈ O) ∧
