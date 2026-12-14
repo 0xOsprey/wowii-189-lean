@@ -844,6 +844,607 @@ theorem min_scattering_cut_comp_card_ge_two [Nontrivial α]
   have hpos : 1 ≤ (C r).card := Finset.card_pos.mpr ⟨v, hv⟩
   omega
 
+omit [Fintype α] [DecidableEq α] in
+private lemma exists_walk_exit_mem_S_support {G : SimpleGraph α} {C S : Finset α}
+    (hC_nbrs : ∀ x ∈ C, ∀ y : α, G.Adj x y → y ∈ C ∨ y ∈ S) :
+    ∀ {z u : α} (p : G.Walk z u), z ∈ C → u ∉ C →
+      ∃ x ∈ C, ∃ y ∈ S, G.Adj x y ∧ y ∈ p.support
+  | _, _, .nil, hz, hu => False.elim (hu hz)
+  | z, u, .cons (v := m) hzm p', hz, hu => by
+      by_cases hm : m ∈ C
+      · obtain ⟨x, hx, y, hy, hxy, hys⟩ :=
+          exists_walk_exit_mem_S_support hC_nbrs p' hm hu
+        exact ⟨x, hx, y, hy, hxy, by simp [Walk.support_cons, hys]⟩
+      · rcases hC_nbrs z hz m hzm with hmC | hmS
+        · exact False.elim (hm hmC)
+        · exact ⟨z, hz, m, hmS, hzm, by simp [Walk.support_cons]⟩
+
+omit [Fintype α] [DecidableEq α] in
+/-- In a `2`-connected graph (connected with no cut-vertex), every scattering-`≥ 2` cut `(S, C)`
+has separator size `|S| ≥ 2`. -/
+theorem scattering_cut_size_ge_two_of_no_cut
+    (G : SimpleGraph α) (h : G.Connected)
+    (hno_cut : ∀ c : α, (G.induce {v : α | v ≠ c}).Connected)
+    {s : ℕ} {S : Finset α} {C : Fin (s + 2) → Finset α}
+    (hS_card : S.card = s)
+    (hC_ne : ∀ i, (C i).Nonempty)
+    (hC_disj_S : ∀ i, Disjoint (C i) S)
+    (hC_pair : ∀ i j, i ≠ j → Disjoint (C i) (C j))
+    (hC_nbrs : ∀ i, ∀ x ∈ C i, ∀ y : α, G.Adj x y → y ∈ C i ∨ y ∈ S) :
+    2 ≤ s := by
+  classical
+  by_contra hlt
+  have hs_le1 : s ≤ 1 := by omega
+  let i₀ : Fin (s + 2) := ⟨0, by omega⟩
+  let i₁ : Fin (s + 2) := ⟨1, by omega⟩
+  have hi01 : i₀ ≠ i₁ := by simp [i₀, i₁]
+  obtain ⟨u, hu⟩ := hC_ne i₀
+  obtain ⟨v, hv⟩ := hC_ne i₁
+  have hv_nC0 : v ∉ C i₀ := Finset.disjoint_left.mp (hC_pair i₁ i₀ hi01.symm) hv
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hs_le1 with rfl | rfl
+  · have hS_emp : S = ∅ := Finset.card_eq_zero.mp hS_card
+    obtain ⟨p⟩ := h u v
+    obtain ⟨_, _, y, hyS, _, _⟩ := exists_walk_exit_mem_S_support (hC_nbrs i₀) p hu hv_nC0
+    simp [hS_emp] at hyS
+  · obtain ⟨c, hc_eq⟩ := Finset.card_eq_one.mp hS_card
+    have hcS : c ∈ S := by rw [hc_eq]; exact Finset.mem_singleton_self c
+    have hu_ne : u ≠ c := fun heq => Finset.disjoint_left.mp (hC_disj_S i₀) hu (heq ▸ hcS)
+    have hv_ne : v ≠ c := fun heq => Finset.disjoint_left.mp (hC_disj_S i₁) hv (heq ▸ hcS)
+    obtain ⟨q⟩ := (hno_cut c) ⟨u, hu_ne⟩ ⟨v, hv_ne⟩
+    let f : G.induce {x : α | x ≠ c} →g G := ⟨Subtype.val, fun hadj => hadj⟩
+    let p : G.Walk u v := q.map f
+    obtain ⟨_, _, y, hyS, _, hyp⟩ := exists_walk_exit_mem_S_support (hC_nbrs i₀) p hu hv_nC0
+    have hyc : y = c := by rw [hc_eq] at hyS; exact Finset.mem_singleton.mp hyS
+    have hcp : c ∈ p.support := hyc ▸ hyp
+    rw [Walk.support_map] at hcp
+    obtain ⟨⟨z, hz⟩, -, hzc⟩ := List.mem_map.mp hcp
+    exact hz hzc
+
+omit [Fintype α] [DecidableEq α] in
+/-- In a `2`-connected graph, every component `C r` of a scattering-`≥ 2` cut `(S, C)` is
+touched by at least `2` vertices of `S`. -/
+theorem scattering_cut_comp_touch_ge_two_of_no_cut
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hno_cut : ∀ c : α, (G.induce {v : α | v ≠ c}).Connected)
+    {s : ℕ} {S : Finset α} {C : Fin (s + 2) → Finset α}
+    (hC_ne : ∀ i, (C i).Nonempty)
+    (hC_disj_S : ∀ i, Disjoint (C i) S)
+    (hC_pair : ∀ i j, i ≠ j → Disjoint (C i) (C j))
+    (hC_nbrs : ∀ i, ∀ x ∈ C i, ∀ y : α, G.Adj x y → y ∈ C i ∨ y ∈ S)
+    (r : Fin (s + 2)) :
+    2 ≤ (S.filter fun x => ∃ v ∈ C r, G.Adj x v).card := by
+  let Sr := S.filter fun x => ∃ v ∈ C r, G.Adj x v
+  classical
+  let r' : Fin (s + 2) := if r = ⟨0, by omega⟩ then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  have hrr' : r ≠ r' := by
+    dsimp only [r']
+    split_ifs with hr
+    · intro heq; rw [hr] at heq; simp at heq
+    · exact fun heq => hr heq
+  obtain ⟨u, hu⟩ := hC_ne r
+  obtain ⟨v, hv⟩ := hC_ne r'
+  have hv_nCr : v ∉ C r := Finset.disjoint_left.mp (hC_pair r' r hrr'.symm) hv
+  have hSr_pos : 0 < Sr.card := by
+    obtain ⟨p⟩ := h u v
+    obtain ⟨w, hw, y, hyS, hwy, _⟩ := exists_walk_exit_mem_S_support (hC_nbrs r) p hu hv_nCr
+    exact Finset.card_pos.mpr ⟨y, Finset.mem_filter.mpr ⟨hyS, w, hw, hwy.symm⟩⟩
+  by_contra hlt
+  change ¬ 2 ≤ Sr.card at hlt
+  have hSr_one : Sr.card = 1 := by omega
+  obtain ⟨c, hc_eq⟩ := Finset.card_eq_one.mp hSr_one
+  have hcSr : c ∈ Sr := by rw [hc_eq]; exact Finset.mem_singleton_self c
+  have hcS : c ∈ S := (Finset.mem_filter.mp hcSr).1
+  have hu_ne : u ≠ c := fun heq => Finset.disjoint_left.mp (hC_disj_S r) hu (heq ▸ hcS)
+  have hv_ne : v ≠ c := fun heq => Finset.disjoint_left.mp (hC_disj_S r') hv (heq ▸ hcS)
+  obtain ⟨q⟩ := (hno_cut c) ⟨u, hu_ne⟩ ⟨v, hv_ne⟩
+  let f : G.induce {x : α | x ≠ c} →g G := ⟨Subtype.val, fun hadj => hadj⟩
+  let p : G.Walk u v := q.map f
+  obtain ⟨w, hw, y, hyS, hwy, hyp⟩ := exists_walk_exit_mem_S_support (hC_nbrs r) p hu hv_nCr
+  have hySr : y ∈ Sr := Finset.mem_filter.mpr ⟨hyS, w, hw, hwy.symm⟩
+  have hyc : y = c := by rw [hc_eq] at hySr; exact Finset.mem_singleton.mp hySr
+  have hcp : c ∈ p.support := hyc ▸ hyp
+  rw [Walk.support_map] at hcp
+  obtain ⟨⟨z, hz⟩, -, hzc⟩ := List.mem_map.mp hcp
+  exact hz hzc
+
+private theorem min_scattering_cut_touch_core [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    {s : ℕ} (hs : 2 ≤ s) {S : Finset α} {C : Fin (s + 2) → Finset α}
+    (hS_card : S.card = s)
+    (hC_ne : ∀ i, (C i).Nonempty)
+    (hC_disj_S : ∀ i, Disjoint (C i) S)
+    (hC_pair : ∀ i j, i ≠ j → Disjoint (C i) (C j))
+    (hC_nbrs : ∀ i, ∀ x ∈ C i, ∀ y : α, G.Adj x y → y ∈ C i ∨ y ∈ S)
+    (hmin : ∀ s' < s, ¬ HasScatteringCut G s')
+    {x : α} (hx : x ∈ S)
+    (T_x T' : Finset (Fin (s + 2)))
+    (hTx_eq : ∀ r : Fin (s + 2), r ∈ T_x ↔ ∃ v ∈ C r, G.Adj x v)
+    (hT'_sub : T' ⊆ T_x)
+    (hT'_card : 3 ≤ T'.card)
+    (hB_card : (T_x \ T').card ≤ 1)
+    (hT'_deg : ∀ r ∈ T', ∃ v ∈ C r, G.Adj x v ∧ secondSmallestDegree G ≤ G.degree v) :
+    secondSmallestDegree G + 3 ≤ 3 * s := by
+  classical
+  let σ := secondSmallestDegree G
+  let B := T_x \ T'
+  let t' := T'.card
+  let b := B.card
+  have hv_wit : ∀ r : Fin (s + 2), ∃ w : α,
+      r ∈ T' → w ∈ C r ∧ G.Adj x w ∧ σ ≤ G.degree w := by
+    intro r
+    by_cases hr : r ∈ T'
+    · obtain ⟨w, hwC, hxw, hdw⟩ := hT'_deg r hr
+      exact ⟨w, fun _ => ⟨hwC, hxw, hdw⟩⟩
+    · exact ⟨x, fun h => False.elim (hr h)⟩
+  choose v hv using hv_wit
+  let A : Fin (s + 2) → Finset α := fun r => (G.neighborFinset x).filter fun w => w ∈ C r
+  let N : Fin (s + 2) → Finset α := fun r => (secondNeighbors G x).filter fun w => w ∈ C r
+  let d : Fin (s + 2) → ℕ := fun r => (G.neighborFinset (v r) ∩ S).card
+  have hA_pos : ∀ r ∈ T_x, (A r).Nonempty := by
+    intro r hr
+    obtain ⟨w, hwC, hxw⟩ := (hTx_eq r).mp hr
+    exact ⟨w, Finset.mem_filter.mpr ⟨(G.mem_neighborFinset x w).mpr hxw, hwC⟩⟩
+  have hd_bounds : ∀ r ∈ T', 1 ≤ d r ∧ d r ≤ s := by
+    intro r hr
+    have hvr := hv r hr
+    have hx_mem : x ∈ G.neighborFinset (v r) ∩ S :=
+      Finset.mem_inter.mpr ⟨(G.mem_neighborFinset (v r) x).mpr hvr.2.1.symm, hx⟩
+    have h1 : 1 ≤ d r := Finset.card_pos.mpr ⟨x, hx_mem⟩
+    have h2 : d r ≤ s := by
+      calc d r ≤ S.card := Finset.card_le_card Finset.inter_subset_right
+        _ = s := hS_card
+    exact ⟨h1, h2⟩
+  have ha : ∀ r ∈ T', σ + 1 ≤ (A r).card + (N r).card + d r := by
+    intro r hr
+    obtain ⟨hvC, hxv, hvdeg⟩ := hv r hr
+    let VCr := (G.neighborFinset (v r)).filter fun w => w ∈ C r
+    have hsub1 : insert (v r) VCr ⊆ A r ∪ N r := by
+      intro w hw
+      rcases Finset.mem_insert.mp hw with rfl | hw'
+      · exact Finset.mem_union_left _
+          (Finset.mem_filter.mpr ⟨(G.mem_neighborFinset x (v r)).mpr hxv, hvC⟩)
+      · have hvw : G.Adj (v r) w := (G.mem_neighborFinset (v r) w).mp (Finset.mem_filter.mp hw').1
+        have hwC : w ∈ C r := (Finset.mem_filter.mp hw').2
+        have hwx : w ≠ x := fun heq => Finset.disjoint_left.mp (hC_disj_S r) hwC (heq ▸ hx)
+        by_cases hxw : G.Adj x w
+        · exact Finset.mem_union_left _
+            (Finset.mem_filter.mpr ⟨(G.mem_neighborFinset x w).mpr hxw, hwC⟩)
+        · exact Finset.mem_union_right _
+            (Finset.mem_filter.mpr ⟨mem_secondNeighbors.mpr ⟨hwx, hxw, v r, hxv, hvw⟩, hwC⟩)
+    have hv_nmem : v r ∉ VCr := fun hm =>
+      ((G.mem_neighborFinset (v r) (v r)).mp (Finset.mem_filter.mp hm).1).ne rfl
+    have hc1 := Finset.card_le_card hsub1
+    rw [Finset.card_insert_of_notMem hv_nmem] at hc1
+    have hc2 := Finset.card_union_le (A r) (N r)
+    have hsub2 : G.neighborFinset (v r) ⊆ VCr ∪ (G.neighborFinset (v r) ∩ S) := by
+      intro w hw
+      have hvw : G.Adj (v r) w := (G.mem_neighborFinset (v r) w).mp hw
+      rcases hC_nbrs r (v r) hvC w hvw with hwC | hwS
+      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hw, hwC⟩)
+      · exact Finset.mem_union_right _ (Finset.mem_inter.mpr ⟨hw, hwS⟩)
+    have hc3 := Finset.card_le_card hsub2
+    rw [G.card_neighborFinset_eq_degree] at hc3
+    have hc4 := Finset.card_union_le VCr (G.neighborFinset (v r) ∩ S)
+    dsimp only [d]
+    omega
+  have hN_disj : Set.PairwiseDisjoint (T' : Set (Fin (s + 2))) N := by
+    intro r₁ _ r₂ _ hr12
+    exact Finset.disjoint_left.mpr fun w hw₁ hw₂ =>
+      Finset.disjoint_left.mp (hC_pair r₁ r₂ hr12)
+        (Finset.mem_filter.mp hw₁).2 (Finset.mem_filter.mp hw₂).2
+  have hb : ∑ r ∈ T', (N r).card ≤ σ := by
+    rw [← Finset.card_biUnion hN_disj]
+    have hsub : T'.biUnion N ⊆ secondNeighbors G x := by
+      intro w hw
+      obtain ⟨r, _, hwr⟩ := Finset.mem_biUnion.mp hw
+      exact (Finset.mem_filter.mp hwr).1
+    exact (Finset.card_le_card hsub).trans (card_secondNeighbors_le_sigma G h hσ x)
+  have hc : t' * (σ + 1) ≤ (∑ r ∈ T', (A r).card) + σ + ∑ r ∈ T', d r := by
+    have hsum := Finset.sum_le_sum fun r hr => ha r hr
+    rw [Finset.sum_const, smul_eq_mul] at hsum
+    change t' * (σ + 1) ≤ ∑ r ∈ T', ((A r).card + (N r).card + d r) at hsum
+    rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hsum
+    omega
+  have hTx_card : T_x.card = t' + b := by
+    have := Finset.card_sdiff_add_card_eq_card hT'_sub
+    dsimp only [B, t', b]
+    omega
+  have hd_ineq : ∀ r ∈ T',
+      (∑ q ∈ T'.erase r, (A q).card) + b + (d r + 2 - (t' + b)) ≤ σ := by
+    intro r hr
+    obtain ⟨hvC, hxv, _⟩ := hv r hr
+    let U := G.neighborFinset (v r) ∩ S
+    let M := Finset.univ.filter fun q : Fin (s + 2) => ∃ y ∈ U, ∃ w ∈ C q, G.Adj y w
+    have hxU : x ∈ U := Finset.mem_inter.mpr ⟨(G.mem_neighborFinset (v r) x).mpr hxv.symm, hx⟩
+    have hM_ge : U.card + 2 ≤ M.card := by
+      by_cases hUS : U = S
+      · have hM_eq : M = Finset.univ := by
+          ext q
+          refine ⟨fun _ => Finset.mem_univ q, fun hq => Finset.mem_filter.mpr ⟨hq, ?_⟩⟩
+          by_cases hqr : q = r
+          · exact ⟨x, hxU, v r, hqr ▸ hvC, hxv⟩
+          · obtain ⟨z, hz⟩ := hC_ne q
+            have hv_nCq : v r ∉ C q := Finset.disjoint_left.mp (hC_pair r q (Ne.symm hqr)) hvC
+            obtain ⟨p⟩ := h z (v r)
+            obtain ⟨w, hw, y, hyS, hwy, _⟩ := exists_walk_exit_mem_S_support (hC_nbrs q) p hz hv_nCq
+            exact ⟨y, hUS.symm ▸ hyS, w, hw, hwy.symm⟩
+        rw [hM_eq, Finset.card_univ, Fintype.card_fin]
+        have hU_eq : U.card = s := by rw [hUS, hS_card]
+        omega
+      · have hM_ge' := min_scattering_cut_subset_touch_ge G hS_card hC_ne hC_disj_S hC_pair
+          hC_nbrs hmin Finset.inter_subset_right ⟨x, hxU⟩ hUS
+        have hM_eq : M = Finset.univ.filter (fun q : Fin (s + 2) =>
+            ∃ y ∈ G.neighborFinset (v r) ∩ S, ∃ w ∈ C q, G.Adj y w) := by
+          ext q; simp [M, U]
+        rw [hM_eq]
+        exact hM_ge'
+    have hTx_sub_M : T_x ⊆ M := by
+      intro q hq
+      obtain ⟨w, hwC, hxw⟩ := (hTx_eq q).mp hq
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ q, x, hxU, w, hwC, hxw⟩
+    let M_extra := M \ T_x
+    have hMex_ge : d r + 2 - (t' + b) ≤ M_extra.card := by
+      have hcard := Finset.card_sdiff_add_card_eq_card hTx_sub_M
+      dsimp only [M_extra, d, U] at hcard hM_ge ⊢
+      omega
+    let w_B : B → Finset α := fun q => A q.1
+    have hB_wit : ∀ q : Fin (s + 2), ∃ w : α,
+        q ∈ B → w ∈ C q ∧ w ∈ secondNeighbors G (v r) := by
+      intro q
+      by_cases hqB : q ∈ B
+      · have hqTx : q ∈ T_x := (Finset.mem_sdiff.mp hqB).1
+        have hq_nT' : q ∉ T' := (Finset.mem_sdiff.mp hqB).2
+        have hqr : q ≠ r := fun heq => hq_nT' (heq ▸ hr)
+        obtain ⟨w, hwA⟩ := hA_pos q hqTx
+        have hxw : G.Adj x w := (G.mem_neighborFinset x w).mp (Finset.mem_filter.mp hwA).1
+        have hwCq : w ∈ C q := (Finset.mem_filter.mp hwA).2
+        have hw_ne : w ≠ v r := fun heq =>
+          Finset.disjoint_left.mp (hC_pair q r hqr) hwCq (heq ▸ hvC)
+        have hnvw : ¬ G.Adj (v r) w := by
+          intro hadj
+          rcases hC_nbrs r (v r) hvC w hadj with hwCr | hwS
+          · exact Finset.disjoint_left.mp (hC_pair q r hqr) hwCq hwCr
+          · exact Finset.disjoint_left.mp (hC_disj_S q) hwCq hwS
+        exact ⟨w, fun _ => ⟨hwCq, mem_secondNeighbors.mpr ⟨hw_ne, hnvw, x, hxv.symm, hxw⟩⟩⟩
+      · exact ⟨v r, fun h => False.elim (hqB h)⟩
+    choose wB hwB using hB_wit
+    have hMex_wit : ∀ q : Fin (s + 2), ∃ w : α,
+        q ∈ M_extra → w ∈ C q ∧ w ∈ secondNeighbors G (v r) := by
+      intro q
+      by_cases hqM : q ∈ M_extra
+      · have hq_in := (Finset.mem_sdiff.mp hqM).1
+        have hq_nTx := (Finset.mem_sdiff.mp hqM).2
+        have hqr : q ≠ r := fun heq => hq_nTx (heq ▸ hT'_sub hr)
+        obtain ⟨y, hyU, w, hwCq, hyw⟩ := (Finset.mem_filter.mp hq_in).2
+        have hvy : G.Adj (v r) y := (G.mem_neighborFinset (v r) y).mp (Finset.mem_inter.mp hyU).1
+        have hw_ne : w ≠ v r := fun heq =>
+          Finset.disjoint_left.mp (hC_pair q r hqr) hwCq (heq ▸ hvC)
+        have hnvw : ¬ G.Adj (v r) w := by
+          intro hadj
+          rcases hC_nbrs r (v r) hvC w hadj with hwCr | hwS
+          · exact Finset.disjoint_left.mp (hC_pair q r hqr) hwCq hwCr
+          · exact Finset.disjoint_left.mp (hC_disj_S q) hwCq hwS
+        exact ⟨w, fun _ => ⟨hwCq, mem_secondNeighbors.mpr ⟨hw_ne, hnvw, y, hvy, hyw⟩⟩⟩
+      · exact ⟨v r, fun h => False.elim (hqM h)⟩
+    choose wM hwM using hMex_wit
+    let S₁ : Finset α := (T'.erase r).biUnion A
+    let S₂ : Finset α := B.image wB
+    let S₃ : Finset α := M_extra.image wM
+    have hS₁_card : S₁.card = ∑ q ∈ T'.erase r, (A q).card := by
+      refine Finset.card_biUnion ?_
+      intro q₁ _ q₂ _ hq12
+      exact Finset.disjoint_left.mpr fun w hw₁ hw₂ =>
+        Finset.disjoint_left.mp (hC_pair q₁ q₂ hq12)
+          (Finset.mem_filter.mp hw₁).2 (Finset.mem_filter.mp hw₂).2
+    have hS₂_card : S₂.card = b := by
+      refine Finset.card_image_of_injOn ?_
+      intro q₁ hq₁ q₂ hq₂ heq
+      by_contra hne
+      exact Finset.disjoint_left.mp (hC_pair q₁ q₂ hne) (hwB q₁ hq₁).1 (heq ▸ (hwB q₂ hq₂).1)
+    have hS₃_card : S₃.card = M_extra.card := by
+      refine Finset.card_image_of_injOn ?_
+      intro q₁ hq₁ q₂ hq₂ heq
+      by_contra hne
+      exact Finset.disjoint_left.mp (hC_pair q₁ q₂ hne) (hwM q₁ hq₁).1 (heq ▸ (hwM q₂ hq₂).1)
+    have hS₁_sub_N2 : S₁ ⊆ secondNeighbors G (v r) := by
+      intro w hw
+      obtain ⟨q, hq_er, hwAq⟩ := Finset.mem_biUnion.mp hw
+      have hqr : q ≠ r := (Finset.mem_erase.mp hq_er).1
+      have hxw : G.Adj x w := (G.mem_neighborFinset x w).mp (Finset.mem_filter.mp hwAq).1
+      have hwCq : w ∈ C q := (Finset.mem_filter.mp hwAq).2
+      have hw_ne : w ≠ v r := fun heq =>
+        Finset.disjoint_left.mp (hC_pair q r hqr) hwCq (heq ▸ hvC)
+      have hnvw : ¬ G.Adj (v r) w := by
+        intro hadj
+        rcases hC_nbrs r (v r) hvC w hadj with hwCr | hwS
+        · exact Finset.disjoint_left.mp (hC_pair q r hqr) hwCq hwCr
+        · exact Finset.disjoint_left.mp (hC_disj_S q) hwCq hwS
+      exact mem_secondNeighbors.mpr ⟨hw_ne, hnvw, x, hxv.symm, hxw⟩
+    have hS₂_sub_N2 : S₂ ⊆ secondNeighbors G (v r) := by
+      intro w hw
+      obtain ⟨q, hqB, rfl⟩ := Finset.mem_image.mp hw
+      exact (hwB q hqB).2
+    have hS₃_sub_N2 : S₃ ⊆ secondNeighbors G (v r) := by
+      intro w hw
+      obtain ⟨q, hqM, rfl⟩ := Finset.mem_image.mp hw
+      exact (hwM q hqM).2
+    have hS₁₂ : Disjoint S₁ S₂ := by
+      rw [Finset.disjoint_left]
+      intro w hw₁ hw₂
+      obtain ⟨q₁, hq₁, hwAq₁⟩ := Finset.mem_biUnion.mp hw₁
+      obtain ⟨q₂, hq₂, rfl⟩ := Finset.mem_image.mp hw₂
+      have hne : q₁ ≠ q₂ := fun heq =>
+        (Finset.mem_sdiff.mp hq₂).2 (heq ▸ (Finset.mem_erase.mp hq₁).2)
+      exact Finset.disjoint_left.mp (hC_pair q₁ q₂ hne)
+        (Finset.mem_filter.mp hwAq₁).2 (hwB q₂ hq₂).1
+    have hS₁₃ : Disjoint S₁ S₃ := by
+      rw [Finset.disjoint_left]
+      intro w hw₁ hw₃
+      obtain ⟨q₁, hq₁, hwAq₁⟩ := Finset.mem_biUnion.mp hw₁
+      obtain ⟨q₂, hq₂, rfl⟩ := Finset.mem_image.mp hw₃
+      have hne : q₁ ≠ q₂ := fun heq =>
+        (Finset.mem_sdiff.mp hq₂).2 (hT'_sub (heq ▸ (Finset.mem_erase.mp hq₁).2))
+      exact Finset.disjoint_left.mp (hC_pair q₁ q₂ hne)
+        (Finset.mem_filter.mp hwAq₁).2 (hwM q₂ hq₂).1
+    have hS₂₃ : Disjoint S₂ S₃ := by
+      rw [Finset.disjoint_left]
+      intro w hw₂ hw₃
+      obtain ⟨q₁, hq₁, rfl⟩ := Finset.mem_image.mp hw₂
+      obtain ⟨q₂, hq₂, hweq⟩ := Finset.mem_image.mp hw₃
+      have hne : q₁ ≠ q₂ := fun heq =>
+        (Finset.mem_sdiff.mp hq₂).2 (heq ▸ (Finset.mem_sdiff.mp hq₁).1)
+      exact Finset.disjoint_left.mp (hC_pair q₁ q₂ hne) (hwB q₁ hq₁).1 (hweq ▸ (hwM q₂ hq₂).1)
+    have hunion_sub : S₁ ∪ (S₂ ∪ S₃) ⊆ secondNeighbors G (v r) :=
+      Finset.union_subset hS₁_sub_N2 (Finset.union_subset hS₂_sub_N2 hS₃_sub_N2)
+    have hcard_le := (Finset.card_le_card hunion_sub).trans (card_secondNeighbors_le_sigma G h hσ (v r))
+    rw [Finset.card_union_of_disjoint (Finset.disjoint_union_right.mpr ⟨hS₁₂, hS₁₃⟩),
+      Finset.card_union_of_disjoint hS₂₃, hS₁_card, hS₂_card, hS₃_card] at hcard_le
+    omega
+  have hsum_er_eq : ∑ r ∈ T', ∑ q ∈ T'.erase r, (A q).card = (t' - 1) * ∑ q ∈ T', (A q).card := by
+    have hstep : ∀ r ∈ T', (∑ q ∈ T'.erase r, (A q).card) + (A r).card = ∑ q ∈ T', (A q).card :=
+      fun r hr => Finset.sum_erase_add T' (fun q => (A q).card) hr
+    have hsum1 := Finset.sum_congr rfl hstep
+    rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul] at hsum1
+    change (∑ r ∈ T', ∑ q ∈ T'.erase r, (A q).card) + ∑ r ∈ T', (A r).card =
+      t' * ∑ q ∈ T', (A q).card at hsum1
+    have hsplit : t' * ∑ q ∈ T', (A q).card =
+        (t' - 1) * ∑ q ∈ T', (A q).card + ∑ q ∈ T', (A q).card := by
+      calc t' * ∑ q ∈ T', (A q).card
+          = (t' - 1 + 1) * ∑ q ∈ T', (A q).card := by congr 1; omega
+        _ = (t' - 1) * ∑ q ∈ T', (A q).card + ∑ q ∈ T', (A q).card := by rw [add_mul, one_mul]
+    omega
+  have he : (t' - 1) * (∑ r ∈ T', (A r).card) + t' * b + ∑ r ∈ T', (d r + 2 - (t' + b)) ≤ t' * σ := by
+    have hsum := Finset.sum_le_sum fun r hr => hd_ineq r hr
+    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.sum_const,
+      smul_eq_mul, smul_eq_mul, hsum_er_eq] at hsum
+    exact hsum
+  have hsumD_le : ∑ r ∈ T', d r ≤ t' * s := by
+    calc ∑ r ∈ T', d r ≤ ∑ _r ∈ T', s := Finset.sum_le_sum fun r hr => (hd_bounds r hr).2
+      _ = t' * s := by rw [Finset.sum_const, smul_eq_mul]
+  let SumA := ∑ r ∈ T', (A r).card
+  let SumD := ∑ r ∈ T', d r
+  let SumEx := ∑ r ∈ T', (d r + 2 - (t' + b))
+  by_cases ht3 : t' = 3
+  · have hT_3 : T'.card = 3 := ht3
+    have hc' : 3 * (σ + 1) ≤ SumA + σ + SumD := by
+      dsimp only [SumA, SumD]; rw [← ht3]; exact hc
+    have he' : 2 * SumA + 3 * b + SumEx ≤ 3 * σ := by
+      have h2t : 2 = t' - 1 := by omega
+      calc 2 * SumA + 3 * b + SumEx
+          = (t' - 1) * SumA + t' * b + SumEx := by rw [← h2t]; simp [ht3]
+        _ ≤ t' * σ := he
+        _ = 3 * σ := by rw [ht3]
+    have hD' : SumD ≤ 3 * s := by
+      dsimp only [SumD]; rw [← ht3]; exact hsumD_le
+    dsimp only [σ] at hc' he'
+    by_cases hb0 : b = 0
+    · have hD_ex : SumD ≤ SumEx + 3 := by
+        have hpt : ∀ r ∈ T', d r ≤ (d r + 2 - (t' + b)) + 1 := fun r hr => by
+          have := (hd_bounds r hr).1
+          omega
+        have hs1 := Finset.sum_le_sum hpt
+        rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, hT_3] at hs1
+        dsimp only [SumD, SumEx]
+        omega
+      omega
+    · have hb_le : b ≤ 1 := hB_card
+      have hb1 : b = 1 := by omega
+      have hD_ex : 2 * SumD ≤ SumEx + 3 * (s + 2) := by
+        have hpt : ∀ r ∈ T', 2 * d r ≤ (d r + 2 - (t' + b)) + (s + 2) := fun r hr => by
+          have := (hd_bounds r hr).2
+          omega
+        have hs1 := Finset.sum_le_sum hpt
+        rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, hT_3] at hs1
+        dsimp only [SumD, SumEx]
+        omega
+      omega
+  · have ht4 : 4 ≤ t' := by omega
+    by_contra hbad
+    have h3s : 3 * s ≤ σ + 2 := by omega
+    let k := t' - 1
+    have hk3 : 3 ≤ k := by omega
+    have htk : t' = k + 1 := by omega
+    have hA_ub : k * SumA ≤ t' * σ := by
+      dsimp only [k, SumA]
+      omega
+    have hc1 : t' * σ + t' ≤ SumA + σ + t' * s := by
+      have htc : t' * (σ + 1) = t' * σ + t' := by ring
+      dsimp only [SumA]
+      omega
+    have hc_mul : k * (t' * σ + t') ≤ k * SumA + k * σ + k * (t' * s) := by
+      calc k * (t' * σ + t')
+          ≤ k * (SumA + σ + t' * s) := Nat.mul_le_mul_left k hc1
+        _ = k * SumA + k * σ + k * (t' * s) := by ring
+    have hcomb : 3 * k * (t' * σ + t') ≤ 3 * t' * σ + 3 * k * σ + k * t' * (3 * s) := by
+      have h1 : 3 * k * (t' * σ + t') ≤ 3 * (k * SumA + k * σ + k * (t' * s)) := by
+        calc 3 * k * (t' * σ + t')
+            = 3 * (k * (t' * σ + t')) := by ring
+          _ ≤ 3 * (k * SumA + k * σ + k * (t' * s)) := Nat.mul_le_mul_left 3 hc_mul
+      have h2 : 3 * (k * SumA) ≤ 3 * (t' * σ) := Nat.mul_le_mul_left 3 hA_ub
+      linarith
+    have hpoly : 3 * k * (t' * σ + t') ≤ 3 * t' * σ + 3 * k * σ + k * t' * (σ + 2) :=
+      hcomb.trans (Nat.add_le_add_left (Nat.mul_le_mul_left (k * t') h3s) _)
+    rw [htk] at hpoly
+    nlinarith
+
+/-- **Universal Small-Scattering Obstruction**: In any nontrivial `2`-connected graph $G$
+satisfying $\max_v \operatorname{dist}_{\mathrm{even}}(v) \le 1 + \sigma(G)$, no separator of
+size $s$ with $3s \le \sigma(G) + 2$ can leave $s + 2$ nonempty components. -/
+theorem not_hasScatteringCut_of_three_mul_le_sigma_add_two [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    (hno_cut : ∀ c : α, (G.induce {v : α | v ≠ c}).Connected)
+    {s : ℕ} (hs : 3 * s ≤ secondSmallestDegree G + 2) :
+    ¬ HasScatteringCut G s := by
+  classical
+  intro hcut
+  obtain ⟨s₀, ⟨S, C, hS_card, hC_ne, hC_disj_S, hC_pair, hC_nbrs⟩, hmin⟩ :=
+    exists_min_scattering_cut G ⟨s, hcut⟩
+  have hs₀_le : s₀ ≤ s := by
+    by_contra hgt
+    exact hmin s (Nat.lt_of_not_le hgt) hcut
+  have hs₀_ge2 : 2 ≤ s₀ :=
+    scattering_cut_size_ge_two_of_no_cut G h hno_cut hS_card hC_ne hC_disj_S hC_pair hC_nbrs
+  have h3s₀ : 3 * s₀ ≤ secondSmallestDegree G + 2 := by omega
+  let σ := secondSmallestDegree G
+  let T : α → Finset (Fin (s₀ + 2)) := fun x =>
+    Finset.univ.filter fun r : Fin (s₀ + 2) => ∃ v ∈ C r, G.Adj x v
+  by_cases hgood : ∃ x ∈ S, ∀ r ∈ T x, ∃ v ∈ C r, G.Adj x v ∧ σ ≤ G.degree v
+  · obtain ⟨x, hxS, hgood_x⟩ := hgood
+    have hTx_ge3 : 3 ≤ (T x).card := by
+      have hge := min_scattering_cut_vertex_touch_ge_three G hs₀_ge2 hS_card hC_ne hC_disj_S
+        hC_pair hC_nbrs hmin hxS
+      have hT_eq : T x = Finset.univ.filter (fun i : Fin (s₀ + 2) => ∃ w ∈ C i, G.Adj x w) := by
+        ext i; simp [T]
+      rw [hT_eq]
+      exact hge
+    have hB_emp : (T x \ T x).card ≤ 1 := by simp
+    have hbad := min_scattering_cut_touch_core G h hσ hs₀_ge2 hS_card hC_ne hC_disj_S hC_pair
+      hC_nbrs hmin hxS (T x) (T x) (fun r => by simp [T]) Finset.Subset.rfl hTx_ge3 hB_emp hgood_x
+    omega
+  · push Not at hgood
+    have hS_ne : S.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨x₀, hx₀S⟩ := hS_ne
+    obtain ⟨r₀, hr₀T, hr₀_lt⟩ := hgood x₀ hx₀S
+    obtain ⟨w, hwCr₀, hx₀w⟩ := (Finset.mem_filter.mp hr₀T).2
+    have hw_deg : G.degree w < σ := hr₀_lt w hwCr₀ hx₀w
+    have hall_bad : ∀ x ∈ S, r₀ ∈ T x := by
+      intro x hxS
+      obtain ⟨r, hrT, hr_lt⟩ := hgood x hxS
+      obtain ⟨w', hw'Cr, hxw'⟩ := (Finset.mem_filter.mp hrT).2
+      have hw'_deg : G.degree w' < σ := hr_lt w' hw'Cr hxw'
+      have hw'_eq : w' = w := by
+        by_contra hne
+        have hsub : ({w, w'} : Finset α) ⊆ Finset.univ.filter fun z => G.degree z < σ := by
+          intro z hz
+          rcases Finset.mem_insert.mp hz with rfl | hz'
+          · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw_deg⟩
+          · rw [Finset.mem_singleton.mp hz']
+            exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw'_deg⟩
+        have hc := (Finset.card_le_card hsub).trans (card_degree_lt_sigma_le_one G)
+        rw [Finset.card_pair (Ne.symm hne)] at hc
+        omega
+      have hr_eq : r = r₀ := by
+        by_contra hne
+        exact Finset.disjoint_left.mp (hC_pair r r₀ hne) hw'Cr (hw'_eq ▸ hwCr₀)
+      exact hr_eq ▸ hrT
+    have hhigh_other : ∀ r : Fin (s₀ + 2), r ≠ r₀ → ∀ v ∈ C r, σ ≤ G.degree v := by
+      intro r hrr₀ v hvCr
+      by_contra hlt_v
+      have hvw : v = w := by
+        by_contra hne
+        have hsub : ({w, v} : Finset α) ⊆ Finset.univ.filter fun z => G.degree z < σ := by
+          intro z hz
+          rcases Finset.mem_insert.mp hz with rfl | hz'
+          · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw_deg⟩
+          · rw [Finset.mem_singleton.mp hz']
+            exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_of_not_le hlt_v⟩
+        have hc := (Finset.card_le_card hsub).trans (card_degree_lt_sigma_le_one G)
+        rw [Finset.card_pair (Ne.symm hne)] at hc
+        omega
+      exact Finset.disjoint_left.mp (hC_pair r r₀ hrr₀) hvCr (hvw ▸ hwCr₀)
+    let R' : Finset (Fin (s₀ + 2)) := Finset.univ.erase r₀
+    have hR'_card : R'.card = s₀ + 1 := by
+      dsimp only [R']
+      rw [Finset.card_erase_of_mem (Finset.mem_univ r₀), Finset.card_univ, Fintype.card_fin]
+      omega
+    have hdouble :
+        ∑ x ∈ S, ((T x).erase r₀).card =
+          ∑ r ∈ R', (S.filter fun x => ∃ v ∈ C r, G.Adj x v).card := by
+      have hL : ∀ x ∈ S, ((T x).erase r₀).card =
+          ∑ r ∈ R', if ∃ v ∈ C r, G.Adj x v then 1 else 0 := by
+        intro x _
+        have hfilt : (T x).erase r₀ = R'.filter (fun r => ∃ v ∈ C r, G.Adj x v) := by
+          ext r
+          simp only [T, R', Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and]
+          tauto
+        rw [hfilt, Finset.card_filter]
+      have hR : ∀ r ∈ R', (S.filter fun x => ∃ v ∈ C r, G.Adj x v).card =
+          ∑ x ∈ S, if ∃ v ∈ C r, G.Adj x v then 1 else 0 := by
+        intro r _
+        rw [Finset.card_filter]
+      rw [Finset.sum_congr rfl hL, Finset.sum_congr rfl hR, Finset.sum_comm]
+    have hsum_lb : 2 * s₀ + 2 ≤ ∑ x ∈ S, ((T x).erase r₀).card := by
+      rw [hdouble]
+      calc 2 * s₀ + 2
+          = R'.card * 2 := by rw [hR'_card]; omega
+        _ = ∑ _r ∈ R', 2 := (Finset.sum_const 2).symm
+        _ ≤ ∑ r ∈ R', (S.filter fun x => ∃ v ∈ C r, G.Adj x v).card := by
+            refine Finset.sum_le_sum fun r _ => ?_
+            have hge := scattering_cut_comp_touch_ge_two_of_no_cut G h hno_cut hC_ne hC_disj_S
+              hC_pair hC_nbrs r
+            convert hge
+    have hex_x : ∃ x ∈ S, 3 ≤ ((T x).erase r₀).card := by
+      by_contra hnone
+      push Not at hnone
+      have hsum_ub : ∑ x ∈ S, ((T x).erase r₀).card ≤ 2 * s₀ := by
+        calc ∑ x ∈ S, ((T x).erase r₀).card
+            ≤ ∑ _x ∈ S, 2 := Finset.sum_le_sum fun x hx => Nat.lt_succ_iff.mp (hnone x hx)
+          _ = S.card * 2 := Finset.sum_const 2
+          _ = 2 * s₀ := by rw [hS_card]; ring
+      omega
+    obtain ⟨x, hxS, hx_ge3⟩ := hex_x
+    have hB_le1 : (T x \ (T x).erase r₀).card ≤ 1 := by
+      have hsub : T x \ (T x).erase r₀ ⊆ {r₀} := by
+        intro r hr
+        have hm := Finset.mem_sdiff.mp hr
+        by_contra hne
+        exact hm.2 (Finset.mem_erase.mpr ⟨Finset.mem_singleton.not.mp hne, hm.1⟩)
+      exact (Finset.card_le_card hsub).trans (Finset.card_singleton r₀).le
+    have hT'_deg : ∀ r ∈ (T x).erase r₀, ∃ v ∈ C r, G.Adj x v ∧ σ ≤ G.degree v := by
+      intro r hr
+      have hne : r ≠ r₀ := (Finset.mem_erase.mp hr).1
+      have hrT : r ∈ T x := (Finset.mem_erase.mp hr).2
+      obtain ⟨v, hvCr, hxv⟩ := (Finset.mem_filter.mp hrT).2
+      exact ⟨v, hvCr, hxv, hhigh_other r hne v hvCr⟩
+    have hbad := min_scattering_cut_touch_core G h hσ hs₀_ge2 hS_card hC_ne hC_disj_S hC_pair
+      hC_nbrs hmin hxS (T x) ((T x).erase r₀) (fun r => by simp [T])
+      (Finset.erase_subset r₀ (T x)) hx_ge3 hB_le1 hT'_deg
+    omega
+
+/-- Corollary: for all `σ(G) ≥ 4`, no `2`-connected WOWII 189 graph has a `2`-scattering cut. -/
+theorem not_hasScatteringCut_two_of_sigma_ge_four [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    (hno_cut : ∀ c : α, (G.induce {v : α | v ≠ c}).Connected)
+    (hσ4 : 4 ≤ secondSmallestDegree G) :
+    ¬ HasScatteringCut G 2 :=
+  not_hasScatteringCut_of_three_mul_le_sigma_add_two G h hσ hno_cut (by omega)
+
+/-- Corollary: for all `σ(G) ≥ 7`, no `2`-connected WOWII 189 graph has a `3`-scattering cut. -/
+theorem not_hasScatteringCut_three_of_sigma_ge_seven [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    (hno_cut : ∀ c : α, (G.induce {v : α | v ≠ c}).Connected)
+    (hσ7 : 7 ≤ secondSmallestDegree G) :
+    ¬ HasScatteringCut G 3 :=
+  not_hasScatteringCut_of_three_mul_le_sigma_add_two G h hσ hno_cut (by omega)
+
 end MinimalScatteringCut
 
 end Scattering
