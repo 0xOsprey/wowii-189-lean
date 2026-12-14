@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Written on the Wall II — Conjecture 189: Structural Classification, Cut-Vertex Traceability, and Sharpness"
+  description: >
+    A 100% pure-Mathlib (zero custom axioms, zero external non-Mathlib dependencies) Lean 4 (v4.36.0)
+    formalization advancing DeLaVina's Written on the Wall II (WOWII) Conjecture 189:
+    if G is a nontrivial connected finite simple graph with max_v dist_even(v) <= 1 + sigma(G),
+    then G admits a Hamiltonian path. Proves four new structural and positive traceability theorems
+    (at most 2 components upon any cut-vertex deletion; complete classification |V(G)| <= 4 and
+    traceability for sigma(G) = 1; full traceability for cut-vertex graphs with delta(G) >= sigma(G))
+    plus two infinite sharpness/obstruction families (diameter-3 +1 non-traceable graphs on 2t + 4
+    vertices, and 10t-vertex diameter-3 blow-ups with |V| = 2*sigma + 2t + 2, ratio |V|/sigma -> 5/2).
+  authors:
+    - name: "0xOsprey"
+  responsible_maintainers:
+    - name: "0xOsprey"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Written on the Wall II — Graph Conjecture 189"
+    authors:
+      - name: "Ermelinda DeLaVina"
+    type: "folklore"
+    relationship: "independently-proves"
+    note: >
+      Proves structural 2-component cut-vertex decomposition, full sigma(G) = 1 theorem,
+      cut-vertex traceability under delta(G) >= sigma(G), and infinite sharpness/obstruction families
+      for WOWII Conjecture 189.
+    author_endorsement: "n/a"
+  - title: "Google DeepMind FormalConjectures: GraphConjecture189.lean"
+    id: "https://github.com/google-deepmind/formal-conjectures"
+    type: "web post"
+    relationship: "adapts"
+    note: >
+      Exact definitions of secondSmallestDegree and distEven align with
+      FormalConjectures/WrittenOnTheWallII/GraphConjecture189.lean and FormalConjecturesForMathlib.
+    author_endorsement: "not-contacted"
+
+classification:
+  arxiv:
+    - "math.CO"
+  msc2020:
+    - "05C45"
+    - "05C12"
+    - "05C40"
+
+status:
+  scope: >
+    Four positive structural/traceability theorems for WOWII Conjecture 189 (cut-vertex 2-component
+    bound, complete sigma(G) = 1 classification & traceability, cut-vertex traceability under
+    delta(G) >= sigma(G)) and two infinite sharpness/obstruction families (+1 diameter-3 sharpness
+    on 2t+4 vertices, and 10t-vertex Dirac/Ore obstruction with |V|/sigma -> 5/2).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "Wowii189Challenge.card_connectedComponent_induce_compl_le_two"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Wowii189Challenge.card_le_four_of_sigma_eq_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Wowii189Challenge.conjecture189_of_sigma_eq_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Wowii189Challenge.conjecture189_of_cutVertex_of_minDegree_ge"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Wowii189Challenge.conjecture189_sharp_diam3_family"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Wowii189Challenge.conjecture189_super_dirac_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
