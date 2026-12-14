@@ -160,7 +160,7 @@ private lemma orderEmb_sum_sub_eq (m : ℕ) (hm : 1 ≤ m) (e : Fin m ↪o ℕ) 
       dsimp only [Fin.val_castSucc, Fin.val_last] at *
       omega
 
-private lemma longestPath_length_ge_of_clique_attach_core {G : SimpleGraph α} [DecidableRel G.Adj]
+theorem longestPath_length_ge_of_clique_attach_core {G : SimpleGraph α} [DecidableRel G.Adj]
     (hG : G.Connected)
     {L σ h : ℕ}
     (hmax : ∀ a' b' : α, ∀ q : G.Walk a' b', q.IsPath → q.length ≤ L)
