@@ -32,8 +32,12 @@ namespace Wowii189Challenge
 
 open SimpleGraph
 
-/-- Any cut-vertex `c` in a nontrivial connected finite simple graph `G` satisfying
-`max_v distEven(v) ≤ 1 + σ(G)` leaves at most `2` connected components upon deletion. -/
+/-- Deletion bound: for every vertex `c` (and in particular every cut-vertex `c`) in a
+nontrivial (`[Nontrivial α]`, ensuring `|V(G)| ≥ 2` so `.getD 1 0` is the genuine
+second-smallest degree `σ(G)`) connected (`h : G.Connected`, ensuring `G.dist` is the genuine
+shortest-path distance rather than Mathlib's unreachable default `0`) finite simple graph `G`
+satisfying `max_v distEven(v) ≤ 1 + σ(G)`, the induced subgraph `G.induce {v | v ≠ c}` has
+at most `2` connected components. -/
 theorem card_connectedComponent_induce_compl_le_two {α : Type*} [Fintype α] [Nontrivial α]
     (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
     (hσ : (Finset.univ.image (fun v : α => open scoped Classical in
@@ -56,8 +60,10 @@ theorem card_le_four_of_sigma_eq_one {α : Type*} [Fintype α] [Nontrivial α]
     Fintype.card α ≤ 4 := by
   sorry
 
-/-- Every nontrivial connected finite simple graph `G` satisfying
-`max_v distEven(v) ≤ 1 + σ(G)` and `σ(G) = 1` admits a Hamiltonian path. -/
+/-- Every nontrivial (`|V(G)| ≥ 2`) connected (`G.dist` is genuine shortest-path distance)
+finite simple graph `G` satisfying `max_v distEven(v) ≤ 1 + σ(G)` and `σ(G) = 1` admits a
+Hamiltonian path (`p.IsHamiltonian` in Mathlib means `p` visits every vertex of `α` exactly once,
+i.e., `G` is traceable). -/
 theorem conjecture189_of_sigma_eq_one {α : Type*} [Fintype α] [DecidableEq α] [Nontrivial α]
     (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
     (hσ : (Finset.univ.image (fun v : α => open scoped Classical in
@@ -68,9 +74,9 @@ theorem conjecture189_of_sigma_eq_one {α : Type*} [Fintype α] [DecidableEq α]
     ∃ a b : α, ∃ p : G.Walk a b, p.IsHamiltonian := by
   sorry
 
-/-- Every nontrivial connected finite simple graph `G` satisfying
-`max_v distEven(v) ≤ 1 + σ(G)`, possessing a cut-vertex, and having `δ(G) ≥ σ(G)`
-admits a Hamiltonian path. -/
+/-- Every nontrivial (`|V(G)| ≥ 2`) connected finite simple graph `G` satisfying
+`max_v distEven(v) ≤ 1 + σ(G)`, possessing a cut-vertex `c`, and having minimum degree
+`δ(G) ≥ σ(G)` (`hmin`) admits a Hamiltonian path (`p.IsHamiltonian`, i.e., `G` is traceable). -/
 theorem conjecture189_of_cutVertex_of_minDegree_ge {α : Type*} [Fintype α] [DecidableEq α] [Nontrivial α]
     (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
     (hσ : (Finset.univ.image (fun v : α => open scoped Classical in
@@ -82,8 +88,10 @@ theorem conjecture189_of_cutVertex_of_minDegree_ge {α : Type*} [Fintype α] [De
     ∃ a b : α, ∃ p : G.Walk a b, p.IsHamiltonian := by
   sorry
 
-/-- Sharpness at `+1`: for every `t ≥ 1`, there exists a connected diameter-`3` non-traceable
-graph on `2t + 4` vertices with `σ(G) = t` and `max_v distEven(v) = 2 + σ(G)`. -/
+/-- Sharpness at `+1`: for every `t ≥ 1`, constructs a connected graph `G` on `2t + 4` vertices
+with finite graph diameter `G.ediam = 3` (in `ℕ∞`), second-smallest degree `σ(G) = t` (minimum
+degree `δ(G) = 1` from a single pendant leaf), and `max_v distEven(v) = 2 + σ(G)`, having no
+Hamiltonian path. -/
 theorem conjecture189_sharp_diam3_family (t : ℕ) (ht : 1 ≤ t) :
     ∃ (G : SimpleGraph (Fin (2 * t + 4))) (_ : DecidableRel G.Adj),
       G.Connected ∧
@@ -96,9 +104,10 @@ theorem conjecture189_sharp_diam3_family (t : ℕ) (ht : 1 ≤ t) :
       ¬ ∃ a b : Fin (2 * t + 4), ∃ p : G.Walk a b, p.IsHamiltonian := by
   sorry
 
-/-- Super-Dirac obstruction: for every `t ≥ 1`, there exists a connected graph on `Fin 10 × Fin t`
-satisfying `max_v distEven(v) ≤ 1 + σ(G)` with `σ(G) = 4t - 1` and
-`|V| = 2σ(G) + (2t + 2)` (`|V| / σ → 5/2`). -/
+/-- Super-Dirac obstruction: for every `t ≥ 1`, constructs a connected graph on `Fin 10 × Fin t`
+satisfying the Conjecture 189 hypothesis `max_v distEven(v) ≤ 1 + σ(G)` with `σ(G) = 4t - 1`
+and `|V| = 10t = 2σ(G) + (2t + 2)` (ratio `|V| / σ → 5/2`). This is an obstruction to
+Dirac/Ore-type degree-sum approaches, not a counterexample to Conjecture 189. -/
 theorem conjecture189_super_dirac_obstruction (t : ℕ) (ht : 1 ≤ t) :
     ∃ (G : SimpleGraph (Fin 10 × Fin t)) (_ : DecidableRel G.Adj),
       G.Connected ∧

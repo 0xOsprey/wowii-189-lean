@@ -29,14 +29,22 @@ sources:
       cut-vertex traceability under delta(G) >= sigma(G), and infinite sharpness/obstruction families
       for WOWII Conjecture 189.
     author_endorsement: "n/a"
-  - title: "Google DeepMind FormalConjectures: GraphConjecture189.lean"
-    id: "https://github.com/google-deepmind/formal-conjectures"
-    type: "web post"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures"
     relationship: "adapts"
     note: >
-      Exact definitions of secondSmallestDegree and distEven align with
-      FormalConjectures/WrittenOnTheWallII/GraphConjecture189.lean and FormalConjecturesForMathlib.
-    author_endorsement: "not-contacted"
+      Does not import FormalConjectures or reuse its proofs. Independently restates pure-Mathlib
+      expressions matching secondSmallestDegree and distEven in
+      FormalConjectures/WrittenOnTheWallII/GraphConjecture189.lean and FormalConjecturesForMathlib,
+      and supplies all six proofs from scratch.
+  - id: "PALOMAR-2026-12-04-000016"
+    relationship: "independent"
+    note: >
+      Complements earlier formalized partial cases (Ore-type, even diameter <= 2, bipartite, trees,
+      and the C_7[K_t] obstruction) with cut-vertex 2-component decomposition, full sigma(G) = 1
+      classification & traceability, cut-vertex traceability under delta(G) >= sigma(G), sharp +1
+      diameter-3 non-traceability for all t >= 1, and the 10t-vertex |V|/sigma -> 5/2 obstruction.
 
 classification:
   arxiv:
