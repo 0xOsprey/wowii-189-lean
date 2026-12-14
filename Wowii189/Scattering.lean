@@ -449,6 +449,111 @@ theorem not_three_cut_four_touch_of_sigma_ge_ten [Nontrivial α]
   dsimp only [σ] at hsum hσ10
   omega
 
+/-- **Theorem 5a (Tight-Touch Vertex Cap)**: No vertex `v ∈ S` can touch `σ(G) + 1` pairwise
+disjoint `S`-separated components when there is at least one vertex `z` outside `S` and all of
+those components. -/
+theorem not_extra_vertex_of_touch_sigma_add_one [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    (S : Finset α) {v : α} (hv : v ∈ S)
+    (C : Fin (secondSmallestDegree G + 1) → Finset α)
+    (hC_disj_S : ∀ i, Disjoint (C i) S)
+    (hC_pair : ∀ i j, i ≠ j → Disjoint (C i) (C j))
+    (hC_no_edge : ∀ i j, i ≠ j → ∀ x ∈ C i, ∀ y ∈ C j, ¬ G.Adj x y)
+    (u : Fin (secondSmallestDegree G + 1) → α)
+    (hu_mem : ∀ i, u i ∈ C i) (hu_adj : ∀ i, G.Adj v (u i))
+    (hu_nbrs : ∀ i, ∀ w : α, G.Adj (u i) w → w ∈ C i ∨ w ∈ S)
+    {z : α} (hzS : z ∉ S) (hzC : ∀ i, z ∉ C i) : False := by
+  classical
+  have _ := hv
+  have _ := hC_disj_S
+  let σ := secondSmallestDegree G
+  let i₀ : Fin (secondSmallestDegree G + 1) := ⟨0, Nat.zero_lt_succ _⟩
+  let u₀ := u i₀
+  have hu_inj : Function.Injective u := by
+    intro i j heq
+    by_contra hij
+    exact Finset.disjoint_left.mp (hC_pair i j hij) (hu_mem i) (heq ▸ hu_mem j)
+  let T : Finset α := (Finset.univ.erase i₀).image u
+  have hT_card : T.card = σ := by
+    rw [Finset.card_image_of_injOn (fun i _ j _ heq => hu_inj heq),
+      Finset.card_erase_of_mem (Finset.mem_univ i₀), Finset.card_univ, Fintype.card_fin]
+    dsimp only [σ]
+    omega
+  have hT_sub : T ⊆ secondNeighbors G u₀ := by
+    intro w hw
+    obtain ⟨j, hj_er, rfl⟩ := Finset.mem_image.mp hw
+    have hji : j ≠ i₀ := (Finset.mem_erase.mp hj_er).1
+    have hne : u j ≠ u₀ := fun heq => hji (hu_inj heq)
+    have hnadj : ¬ G.Adj u₀ (u j) :=
+      hC_no_edge i₀ j hji.symm u₀ (hu_mem i₀) (u j) (hu_mem j)
+    exact mem_secondNeighbors.mpr ⟨hne, hnadj, v, (hu_adj i₀).symm, hu_adj j⟩
+  have hN2_le := card_secondNeighbors_le_sigma G h hσ u₀
+  have hT_eq : T = secondNeighbors G u₀ :=
+    Finset.eq_of_subset_of_card_le hT_sub (by dsimp only [σ] at hT_card; omega)
+  have hN2_card : (secondNeighbors G u₀).card = secondSmallestDegree G := by
+    rw [← hT_eq, hT_card]
+  have hecc := ecc_le_three_of_card_secondNeighbors_eq_sigma G h hσ hN2_card z
+  have hzu₀ : z ≠ u₀ := fun heq => hzC i₀ (heq ▸ hu_mem i₀)
+  have hpos : 0 < G.dist u₀ z := h.pos_dist_of_ne hzu₀.symm
+  have hne1 : G.dist u₀ z ≠ 1 := by
+    simp only [ne_eq, SimpleGraph.dist_eq_one_iff_adj]
+    intro hadj
+    rcases hu_nbrs i₀ z hadj with hz_Ci | hz_S
+    · exact hzC i₀ hz_Ci
+    · exact hzS hz_S
+  have hne2 : G.dist u₀ z ≠ 2 := by
+    intro hd2
+    have hz_N2 : z ∈ secondNeighbors G u₀ := mem_secondNeighbors_of_dist_eq_two h hd2
+    rw [← hT_eq] at hz_N2
+    obtain ⟨j, _, hj_eq⟩ := Finset.mem_image.mp hz_N2
+    exact hzC j (hj_eq ▸ hu_mem j)
+  have hd3 : G.dist u₀ z = 3 := by omega
+  obtain ⟨q, hq⟩ := h.exists_walk_length_eq_dist u₀ z
+  have hq3 : q.length = 3 := hq.trans hd3
+  let w₂ := q.getVert 2
+  have hw₂_d2 : G.dist u₀ w₂ = 2 := dist_getVert_of_shortest hq (by omega)
+  have hw₂_N2 : w₂ ∈ secondNeighbors G u₀ := mem_secondNeighbors_of_dist_eq_two h hw₂_d2
+  rw [← hT_eq] at hw₂_N2
+  obtain ⟨j, _, hj_eq⟩ := Finset.mem_image.mp hw₂_N2
+  have hw₂_z : G.Adj w₂ z := by
+    have hadj := q.adj_getVert_succ (i := 2) (by omega)
+    have h3 : q.getVert 3 = z := by rw [← hq3, Walk.getVert_length]
+    exact h3 ▸ hadj
+  have hj_z : G.Adj (u j) z := hj_eq ▸ hw₂_z
+  rcases hu_nbrs j z hj_z with hz_Cj | hz_S
+  · exact hzC j hz_Cj
+  · exact hzS hz_S
+
+/-- **Theorem 5b (Tight-Touch Bound)**: If `v ∈ S` touches `k` pairwise disjoint
+`S`-separated components and there exists a vertex `z` outside `S` and all `k` components,
+then `k ≤ σ(G)`. -/
+theorem touch_count_le_sigma_of_extra_vertex [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    (S : Finset α) {v : α} (hv : v ∈ S)
+    {k : ℕ} (C : Fin k → Finset α)
+    (hC_disj_S : ∀ i, Disjoint (C i) S)
+    (hC_pair : ∀ i j, i ≠ j → Disjoint (C i) (C j))
+    (hC_no_edge : ∀ i j, i ≠ j → ∀ x ∈ C i, ∀ y ∈ C j, ¬ G.Adj x y)
+    (u : Fin k → α)
+    (hu_mem : ∀ i, u i ∈ C i) (hu_adj : ∀ i, G.Adj v (u i))
+    (hu_nbrs : ∀ i, ∀ w : α, G.Adj (u i) w → w ∈ C i ∨ w ∈ S)
+    {z : α} (hzS : z ∉ S) (hzC : ∀ i, z ∉ C i) :
+    k ≤ secondSmallestDegree G := by
+  by_contra hlt
+  have hle : secondSmallestDegree G + 1 ≤ k := by omega
+  let f : Fin (secondSmallestDegree G + 1) → Fin k := Fin.castLE hle
+  have hf_inj : Function.Injective f := Fin.castLE_injective hle
+  exact not_extra_vertex_of_touch_sigma_add_one G h hσ S hv
+    (fun i => C (f i)) (fun i => hC_disj_S (f i))
+    (fun i j hij => hC_pair (f i) (f j) (hf_inj.ne hij))
+    (fun i j hij => hC_no_edge (f i) (f j) (hf_inj.ne hij))
+    (fun i => u (f i)) (fun i => hu_mem (f i)) (fun i => hu_adj (f i))
+    (fun i => hu_nbrs (f i)) hzS (fun i => hzC (f i))
+
 end Scattering
 
 end Wowii189

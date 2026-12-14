@@ -798,6 +798,338 @@ theorem not_adj_succ_add_two_of_singleton_compl [Nontrivial α]
     exact Or.inr (Walk.start_mem_support s₃)
   exact unique_missed_vertex_of_singleton_compl G h hσ hmax hp hlen hw hdeg_P hW_eq hq hq_len hw_q
 
+/-- **All-`σ` Tight-Singleton Order Lower Bound**: If a longest path `P` misses only a single
+vertex `w`, all vertices on `P` have degree at least `σ(G)`, and `2 * G.degree w = σ(G)`,
+then `3 * σ(G) + 2 ≤ |V(G)|`. -/
+theorem card_ge_three_sigma_add_two_of_two_mul_deg_eq_sigma [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    {L : ℕ} (hmax : ∀ a' b' : α, ∀ q : G.Walk a' b', q.IsPath → q.length ≤ L)
+    {a b w : α} {p : G.Walk a b} (hp : p.IsPath) (hlen : p.length = L)
+    (hw : w ∉ p.support)
+    (hdeg_P : ∀ v ∈ p.support, secondSmallestDegree G ≤ G.degree v)
+    (hW_eq : ∀ z : α, z ∉ p.support → z = w)
+    (h2d : 2 * G.degree w = secondSmallestDegree G) :
+    3 * secondSmallestDegree G + 2 ≤ Fintype.card α := by
+  classical
+  let I := (Finset.range (p.length + 1)).filter fun i => G.Adj w (p.getVert i)
+  have hI_card : I.card = G.degree w := by
+    rw [← G.card_neighborFinset_eq_degree]
+    refine Finset.card_bij (fun i _ => p.getVert i) ?_ ?_ ?_
+    · intro i hi
+      exact (G.mem_neighborFinset w _).mpr (Finset.mem_filter.mp hi).2
+    · intro i hi j hj heq
+      have hi' : i ≤ p.length := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hi).1)
+      have hj' : j ≤ p.length := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hj).1)
+      exact getVert_inj_of_isPath hp hi' hj' heq
+    · intro v hv
+      have hwv : G.Adj w v := (G.mem_neighborFinset w v).mp hv
+      have hv_supp : v ∈ p.support := by
+        by_contra hnv
+        exact hwv.ne (hW_eq v hnv).symm
+      obtain ⟨i, hi_eq, hi_le⟩ := Walk.mem_support_iff_exists_getVert.mp hv_supp
+      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hi_eq ▸ hwv⟩, hi_eq⟩
+  have hI_bounds : ∀ i ∈ I, 2 ≤ i ∧ i + 2 ≤ L := by
+    intro i hi
+    have hi_le : i ≤ p.length := Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hi).1)
+    have hwi : G.Adj w (p.getVert i) := (Finset.mem_filter.mp hi).2
+    have hi0 : i ≠ 0 := by
+      intro h0
+      subst h0
+      rw [Walk.getVert_zero] at hwi
+      exact longestPath_not_adj_start_of_not_mem hmax hp hlen hw hwi
+    have hi1 : i ≠ 1 := by
+      intro h1
+      subst h1
+      exact not_adj_one_of_singleton_compl G h hσ hmax hp hlen hw hdeg_P hW_eq (by omega) hwi
+    have hiL : i ≠ L := by
+      intro hL
+      rw [hL, ← hlen, Walk.getVert_length] at hwi
+      exact longestPath_not_adj_end_of_not_mem hmax hp hlen hw hwi
+    have hiL1 : i ≠ L - 1 := by
+      intro hL1
+      rw [hL1] at hwi
+      exact not_adj_pred_length_of_singleton_compl G h hσ hmax hp hlen hw hdeg_P hW_eq (by omega) hwi
+    omega
+  have hI_gap : ∀ i ∈ I, ∀ j ∈ I, i ≠ j → i + 3 ≤ j ∨ j + 3 ≤ i := by
+    intro i hi j hj hij
+    have hbi := hI_bounds i hi
+    have hbj := hI_bounds j hj
+    have hwi : G.Adj w (p.getVert i) := (Finset.mem_filter.mp hi).2
+    have hwj : G.Adj w (p.getVert j) := (Finset.mem_filter.mp hj).2
+    rcases lt_or_gt_of_ne hij with hlt | hgt
+    · have hne1 : j ≠ i + 1 := by
+        intro heq
+        exact longestPath_not_adj_consec_of_not_mem hmax hp hlen hw (by omega : i < p.length) hwi
+          (heq ▸ hwj)
+      have hne2 : j ≠ i + 2 := by
+        intro heq
+        exact not_adj_stride_two_of_singleton_compl G h hσ hmax hp hlen hw hdeg_P hW_eq
+          hbi.2 hwi (heq ▸ hwj)
+      exact Or.inl (by omega)
+    · have hne1 : i ≠ j + 1 := by
+        intro heq
+        exact longestPath_not_adj_consec_of_not_mem hmax hp hlen hw (by omega : j < p.length) hwj
+          (heq ▸ hwi)
+      have hne2 : i ≠ j + 2 := by
+        intro heq
+        exact not_adj_stride_two_of_singleton_compl G h hσ hmax hp hlen hw hdeg_P hW_eq
+          hbj.2 hwj (heq ▸ hwi)
+      exact Or.inr (by omega)
+  let M₁ := I.image fun i => p.getVert (i - 1)
+  let M₂ := I.image fun i => p.getVert (i + 1)
+  have hM₁_card : M₁.card = I.card := by
+    refine Finset.card_image_of_injOn ?_
+    intro i hi j hj heq
+    have hbi := hI_bounds i hi
+    have hbj := hI_bounds j hj
+    have hinj := getVert_inj_of_isPath hp (by omega) (by omega) heq
+    omega
+  have hM₂_card : M₂.card = I.card := by
+    refine Finset.card_image_of_injOn ?_
+    intro i hi j hj heq
+    have hbi := hI_bounds i hi
+    have hbj := hI_bounds j hj
+    have hinj := getVert_inj_of_isPath hp (by omega) (by omega) heq
+    omega
+  have hM_disj : Disjoint M₁ M₂ := by
+    rw [Finset.disjoint_left]
+    intro v hv1 hv2
+    obtain ⟨i, hi, heq1⟩ := Finset.mem_image.mp hv1
+    obtain ⟨j, hj, heq2⟩ := Finset.mem_image.mp hv2
+    have hbi := hI_bounds i hi
+    have hbj := hI_bounds j hj
+    have hinj := getVert_inj_of_isPath hp (by omega : i - 1 ≤ p.length) (by omega : j + 1 ≤ p.length)
+      (heq1.trans heq2.symm)
+    have hij_ne : i ≠ j := by omega
+    rcases hI_gap i hi j hj hij_ne with h1 | h2 <;> omega
+  have hM₁_sub : M₁ ⊆ secondNeighbors G w := by
+    intro v hv
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hv
+    have hbi := hI_bounds i hi
+    have hwi : G.Adj w (p.getVert i) := (Finset.mem_filter.mp hi).2
+    have hv_ne : p.getVert (i - 1) ≠ w := fun heq =>
+      hw (heq ▸ getVert_mem_supp_of_bounds (by omega : i - 1 ≤ p.length))
+    have hnadj : ¬ G.Adj w (p.getVert (i - 1)) := by
+      intro hadj
+      have hbad := longestPath_not_adj_consec_of_not_mem hmax hp hlen hw (by omega : i - 1 < p.length) hadj
+      rw [show i - 1 + 1 = i by omega] at hbad
+      exact hbad hwi
+    have hedge : G.Adj (p.getVert i) (p.getVert (i - 1)) := by
+      have h1 := p.adj_getVert_succ (i := i - 1) (by omega)
+      rw [show i - 1 + 1 = i by omega] at h1
+      exact h1.symm
+    exact mem_secondNeighbors.mpr ⟨hv_ne, hnadj, p.getVert i, hwi, hedge⟩
+  have hM₂_sub : M₂ ⊆ secondNeighbors G w := by
+    intro v hv
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hv
+    have hbi := hI_bounds i hi
+    have hwi : G.Adj w (p.getVert i) := (Finset.mem_filter.mp hi).2
+    have hv_ne : p.getVert (i + 1) ≠ w := fun heq =>
+      hw (heq ▸ getVert_mem_supp_of_bounds (by omega : i + 1 ≤ p.length))
+    have hnadj : ¬ G.Adj w (p.getVert (i + 1)) :=
+      longestPath_not_adj_consec_of_not_mem hmax hp hlen hw (by omega : i < p.length) hwi
+    exact mem_secondNeighbors.mpr
+      ⟨hv_ne, hnadj, p.getVert i, hwi, p.adj_getVert_succ (i := i) (by omega)⟩
+  have hM_sub : M₁ ∪ M₂ ⊆ secondNeighbors G w := Finset.union_subset hM₁_sub hM₂_sub
+  have hM_card : (M₁ ∪ M₂).card = secondSmallestDegree G := by
+    rw [Finset.card_union_of_disjoint hM_disj, hM₁_card, hM₂_card, hI_card]
+    omega
+  have hN2_le := card_secondNeighbors_le_sigma G h hσ w
+  have hM_eq : M₁ ∪ M₂ = secondNeighbors G w :=
+    Finset.eq_of_subset_of_card_le hM_sub (by omega)
+  have ha_nadj_I : ∀ i ∈ I, ¬ G.Adj a (p.getVert i) := by
+    intro i hi hadj
+    have hwi : G.Adj w (p.getVert i) := (Finset.mem_filter.mp hi).2
+    have haw : a ≠ w := fun heq => hw (heq ▸ p.start_mem_support)
+    have hnwa : ¬ G.Adj w a := longestPath_not_adj_start_of_not_mem hmax hp hlen hw
+    have ha_N2 : a ∈ secondNeighbors G w :=
+      mem_secondNeighbors.mpr ⟨haw, hnwa, p.getVert i, hwi, hadj.symm⟩
+    rw [← hM_eq, Finset.mem_union] at ha_N2
+    rcases ha_N2 with hm₁ | hm₂
+    · obtain ⟨j, hj, hj_eq⟩ := Finset.mem_image.mp hm₁
+      have hbj := hI_bounds j hj
+      have h0 : p.getVert (j - 1) = p.getVert 0 := by simpa [Walk.getVert_zero] using hj_eq
+      have hinj := getVert_inj_of_isPath hp (by omega : j - 1 ≤ p.length) (Nat.zero_le _) h0
+      omega
+    · obtain ⟨j, hj, hj_eq⟩ := Finset.mem_image.mp hm₂
+      have hbj := hI_bounds j hj
+      have h0 : p.getVert (j + 1) = p.getVert 0 := by simpa [Walk.getVert_zero] using hj_eq
+      have hinj := getVert_inj_of_isPath hp (by omega : j + 1 ≤ p.length) (Nat.zero_le _) h0
+      omega
+  have hb_nadj_I : ∀ i ∈ I, ¬ G.Adj b (p.getVert i) := by
+    intro i hi hadj
+    have hwi : G.Adj w (p.getVert i) := (Finset.mem_filter.mp hi).2
+    have hbw : b ≠ w := fun heq => hw (heq ▸ p.end_mem_support)
+    have hnwb : ¬ G.Adj w b := longestPath_not_adj_end_of_not_mem hmax hp hlen hw
+    have hb_N2 : b ∈ secondNeighbors G w :=
+      mem_secondNeighbors.mpr ⟨hbw, hnwb, p.getVert i, hwi, hadj.symm⟩
+    rw [← hM_eq, Finset.mem_union] at hb_N2
+    rcases hb_N2 with hm₁ | hm₂
+    · obtain ⟨j, hj, hj_eq⟩ := Finset.mem_image.mp hm₁
+      have hbj := hI_bounds j hj
+      have hL : p.getVert (j - 1) = p.getVert p.length := by
+        simpa [Walk.getVert_length] using hj_eq
+      have hinj := getVert_inj_of_isPath hp (by omega : j - 1 ≤ p.length) le_rfl hL
+      omega
+    · obtain ⟨j, hj, hj_eq⟩ := Finset.mem_image.mp hm₂
+      have hbj := hI_bounds j hj
+      have hL : p.getVert (j + 1) = p.getVert p.length := by
+        simpa [Walk.getVert_length] using hj_eq
+      have hinj := getVert_inj_of_isPath hp (by omega : j + 1 ≤ p.length) le_rfl hL
+      omega
+  let A_shift := (Finset.range L).filter fun j => G.Adj a (p.getVert (j + 1))
+  let B_idx := (Finset.range L).filter fun j => G.Adj b (p.getVert j)
+  let F := I ∪ I.image fun i => i - 1
+  have hA_card : A_shift.card = G.degree a := by
+    rw [← G.card_neighborFinset_eq_degree]
+    refine Finset.card_bij (fun j _ => p.getVert (j + 1)) ?_ ?_ ?_
+    · intro j hj
+      exact (G.mem_neighborFinset a _).mpr (Finset.mem_filter.mp hj).2
+    · intro j₁ hj₁ j₂ hj₂ heq
+      have hj₁_lt : j₁ < L := Finset.mem_range.mp (Finset.mem_filter.mp hj₁).1
+      have hj₂_lt : j₂ < L := Finset.mem_range.mp (Finset.mem_filter.mp hj₂).1
+      have hinj := getVert_inj_of_isPath hp (by omega : j₁ + 1 ≤ p.length)
+        (by omega : j₂ + 1 ≤ p.length) heq
+      omega
+    · intro x hx
+      have hax : G.Adj a x := (G.mem_neighborFinset a x).mp hx
+      have hxw : x ≠ w := fun heq =>
+        longestPath_not_adj_start_of_not_mem hmax hp hlen hw (heq ▸ hax.symm)
+      have hx_supp : x ∈ p.support := by
+        by_contra hnx
+        exact hxw (hW_eq x hnx)
+      obtain ⟨k, hk_eq, hk_le⟩ := Walk.mem_support_iff_exists_getVert.mp hx_supp
+      have hk0 : k ≠ 0 := by
+        intro h0
+        subst h0
+        rw [Walk.getVert_zero] at hk_eq
+        exact hax.ne hk_eq
+      refine ⟨k - 1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ?_⟩, ?_⟩
+      · simpa [show k - 1 + 1 = k by omega, hk_eq] using hax
+      · simp [show k - 1 + 1 = k by omega, hk_eq]
+  have hB_card : B_idx.card = G.degree b := by
+    rw [← G.card_neighborFinset_eq_degree]
+    refine Finset.card_bij (fun j _ => p.getVert j) ?_ ?_ ?_
+    · intro j hj
+      exact (G.mem_neighborFinset b _).mpr (Finset.mem_filter.mp hj).2
+    · intro j₁ hj₁ j₂ hj₂ heq
+      have hj₁_lt : j₁ < L := Finset.mem_range.mp (Finset.mem_filter.mp hj₁).1
+      have hj₂_lt : j₂ < L := Finset.mem_range.mp (Finset.mem_filter.mp hj₂).1
+      exact getVert_inj_of_isPath hp (by omega) (by omega) heq
+    · intro x hx
+      have hbx : G.Adj b x := (G.mem_neighborFinset b x).mp hx
+      have hxw : x ≠ w := fun heq =>
+        longestPath_not_adj_end_of_not_mem hmax hp hlen hw (heq ▸ hbx.symm)
+      have hx_supp : x ∈ p.support := by
+        by_contra hnx
+        exact hxw (hW_eq x hnx)
+      obtain ⟨j, hj_eq, hj_le⟩ := Walk.mem_support_iff_exists_getVert.mp hx_supp
+      have hjL : j ≠ p.length := by
+        intro hL
+        rw [hL, Walk.getVert_length] at hj_eq
+        exact hbx.ne hj_eq
+      exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hj_eq ▸ hbx⟩, hj_eq⟩
+  have hI_pred_card : (I.image fun i => i - 1).card = I.card := by
+    refine Finset.card_image_of_injOn ?_
+    intro i hi j hj heq
+    have hbi := hI_bounds i hi
+    have hbj := hI_bounds j hj
+    dsimp only at heq
+    omega
+  have hF_disj : Disjoint I (I.image fun i => i - 1) := by
+    rw [Finset.disjoint_left]
+    intro i hi hm
+    obtain ⟨j, hj, hij⟩ := Finset.mem_image.mp hm
+    have hbj := hI_bounds j hj
+    have hne : i ≠ j := by omega
+    rcases hI_gap i hi j hj hne with h1 | h2 <;> omega
+  have hF_card : F.card = secondSmallestDegree G := by
+    dsimp only [F]
+    rw [Finset.card_union_of_disjoint hF_disj, hI_pred_card, hI_card]
+    omega
+  have hw_pos : 0 < G.degree w := h.preconnected.degree_pos_of_nontrivial w
+  have hI_ne : I.Nonempty := Finset.card_pos.mp (by omega)
+  obtain ⟨i₀, hi₀⟩ := hI_ne
+  have hbi₀ := hI_bounds i₀ hi₀
+  have hwi₀ : G.Adj w (p.getVert i₀) := (Finset.mem_filter.mp hi₀).2
+  have hAB_disj : Disjoint A_shift B_idx := by
+    rw [Finset.disjoint_left]
+    intro j hjA hjB
+    have hj_lt : j < L := Finset.mem_range.mp (Finset.mem_filter.mp hjA).1
+    have haj1 : G.Adj a (p.getVert (j + 1)) := (Finset.mem_filter.mp hjA).2
+    have hbj : G.Adj b (p.getVert j) := (Finset.mem_filter.mp hjB).2
+    obtain ⟨a', b', q, hq_path, hq_len⟩ :=
+      exists_longer_path_of_cycle_cross p hp hw (getVert_mem_supp_of_bounds (by omega : i₀ ≤ p.length))
+        hwi₀ (by omega : j < p.length) hbj haj1
+    have hle := hmax a' b' q hq_path
+    omega
+  have hFA_disj : Disjoint F A_shift := by
+    rw [Finset.disjoint_left]
+    intro j hjF hjA
+    have haj1 : G.Adj a (p.getVert (j + 1)) := (Finset.mem_filter.mp hjA).2
+    rcases Finset.mem_union.mp hjF with hjI | hj_im
+    · have hbj := hI_bounds j hjI
+      exact longestPath_not_adj_start_succ_of_not_mem hmax hp hlen hw (by omega : j < p.length)
+        (Finset.mem_filter.mp hjI).2 haj1
+    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj_im
+      have hbi := hI_bounds i hi
+      rw [show i - 1 + 1 = i by omega] at haj1
+      exact ha_nadj_I i hi haj1
+  have hFB_disj : Disjoint F B_idx := by
+    rw [Finset.disjoint_left]
+    intro j hjF hjB
+    have hbj : G.Adj b (p.getVert j) := (Finset.mem_filter.mp hjB).2
+    rcases Finset.mem_union.mp hjF with hjI | hj_im
+    · exact hb_nadj_I j hjI hbj
+    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj_im
+      have hbi := hI_bounds i hi
+      exact longestPath_not_adj_end_pred_of_not_mem hmax hp hlen hw (by omega : 1 ≤ i)
+        (by omega : i ≤ p.length) (Finset.mem_filter.mp hi).2 hbj
+  have hF_sub : F ⊆ Finset.range L := by
+    intro j hjF
+    rcases Finset.mem_union.mp hjF with hjI | hj_im
+    · have hbj := hI_bounds j hjI
+      exact Finset.mem_range.mpr (by omega)
+    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj_im
+      have hbi := hI_bounds i hi
+      exact Finset.mem_range.mpr (by omega)
+  have hunion_sub : A_shift ∪ (B_idx ∪ F) ⊆ Finset.range L :=
+    Finset.union_subset (Finset.filter_subset _ _)
+      (Finset.union_subset (Finset.filter_subset _ _) hF_sub)
+  have hc_union := Finset.card_le_card hunion_sub
+  rw [Finset.card_union_of_disjoint (Finset.disjoint_union_right.mpr ⟨hAB_disj, hFA_disj.symm⟩),
+    Finset.card_union_of_disjoint hFB_disj.symm, Finset.card_range] at hc_union
+  have hdeg_a := hdeg_P a p.start_mem_support
+  have hdeg_b := hdeg_P b p.end_mem_support
+  have hL_ge : 3 * secondSmallestDegree G ≤ L := by omega
+  have hp_card : p.support.toFinset.card = L + 1 := by
+    rw [List.toFinset_card_of_nodup hp.support_nodup, Walk.length_support, hlen]
+  have hp_sub : p.support.toFinset ⊆ Finset.univ.erase w := by
+    intro z hz
+    exact Finset.mem_erase.mpr ⟨fun hzw => hw (hzw ▸ List.mem_toFinset.mp hz), Finset.mem_univ z⟩
+  have hcard_p := Finset.card_le_card hp_sub
+  rw [hp_card, Finset.card_erase_of_mem (Finset.mem_univ w), Finset.card_univ] at hcard_p
+  omega
+
+/-- Corollary: for any `σ(G)`, no singleton complement `w` of a longest path `P` (with
+all path vertices of degree `≥ σ(G)`) can have `2 * G.degree w = σ(G)` when
+`|V(G)| ≤ 3 * σ(G) + 1`. -/
+theorem not_two_mul_deg_eq_sigma_of_card_le_three_sigma_add_one [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (h : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    {L : ℕ} (hmax : ∀ a' b' : α, ∀ q : G.Walk a' b', q.IsPath → q.length ≤ L)
+    {a b w : α} {p : G.Walk a b} (hp : p.IsPath) (hlen : p.length = L)
+    (hw : w ∉ p.support)
+    (hdeg_P : ∀ v ∈ p.support, secondSmallestDegree G ≤ G.degree v)
+    (hW_eq : ∀ z : α, z ∉ p.support → z = w)
+    (h2d : 2 * G.degree w = secondSmallestDegree G)
+    (hcard : Fintype.card α ≤ 3 * secondSmallestDegree G + 1) : False := by
+  have := card_ge_three_sigma_add_two_of_two_mul_deg_eq_sigma G h hσ hmax hp hlen hw hdeg_P hW_eq h2d
+  omega
+
 end SingletonSwap
 
 end Wowii189
