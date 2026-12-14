@@ -85,7 +85,7 @@ private lemma walk_cases_end {G : SimpleGraph α} :
   | _, _, .cons h q' => Or.inr ⟨_, h, q', by simp, rfl⟩
 
 omit [Fintype α] in
-private lemma exists_longer_path_of_cycle_cross {G : SimpleGraph α} {a b u x : α}
+lemma exists_longer_path_of_cycle_cross {G : SimpleGraph α} {a b u x : α}
     (p : G.Walk a b) (hp_path : p.IsPath) (hu_nmem : u ∉ p.support)
     (hx_mem : x ∈ p.support) (hux : G.Adj u x)
     {k : ℕ} (hk : k < p.length)
