@@ -28,7 +28,7 @@ All six theorems are stated in [`Challenge.lean`](Challenge.lean) using only pur
 ## Relationship to Existing Formalizations & Open Scope
 
 - **Beyond existing `FormalConjectures` partial results (`PALOMAR-2026-12-04-000016` / PR `#9231`):** Prior formalized cases covered Ore-type graphs, even-diameter $\le 2$, bipartite graphs, trees, and the $C_7[K_t]$ Dirac/Ore obstruction ($\lvert V\rvert \approx \frac{7}{3}\sigma$). The theorems here resolve general cut-vertex decomposition, the entire $\sigma(G)=1$ regime, cut-vertex graphs with $\delta(G) \ge \sigma(G)$, sharp diameter-$3$ $+1$ non-traceability for all $t \ge 1$, and a stronger $\frac{5}{2}\sigma$ obstruction ruling out naive Dirac/Ore approaches.
-- **Open frontier remaining:** Full Conjecture 189 remains open in general for $2$-connected graphs with $\operatorname{ediam}(G) \ge 3$ and for cut-vertex graphs having a single vertex of degree $< \sigma(G)$.
+- **External Full Resolution (Dec 2026) & Archived Branch:** Full Written on the Wall II Conjecture 189 was subsequently resolved in Lean 4 on [`lefttosolve2/open-math-agents`](https://github.com/lefttosolve2/open-math-agents) (Dec 2026 PRs `#34187`, `#11081`, and `#180966`). Additional partial-resolution Lean 4 work from this repository (36 verified commits covering $\sigma \le 4$, cut-vertex, bipartite, $\operatorname{ediam} \le 2$, small orders, $\delta \ge 3$, and universal $N_2$/gap/parity bounds) is preserved on the archived [`feat/full-resolution`](https://github.com/0xOsprey/wowii-189-lean/tree/feat/full-resolution) branch.
 
 ## Building and Auditing
 
