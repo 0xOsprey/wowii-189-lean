@@ -164,7 +164,7 @@ private lemma walk_first_outside_subset {G : SimpleGraph α} :
           by simpa using hadj⟩
       · exact ⟨1, le_rfl, by simp, by simpa using hu, by simpa using hm, by simpa using hum⟩
 
-private lemma complComp_filter_eq_inter {G : SimpleGraph α} [DecidableRel G.Adj]
+lemma complComp_filter_eq_inter {G : SimpleGraph α} [DecidableRel G.Adj]
     (H : Finset α) (w : α) :
     ((G.neighborFinset w).filter fun u => u ∈ H) = G.neighborFinset w ∩ H := by
   ext u
@@ -605,7 +605,7 @@ theorem card_Ppriv_add_nonNbrs_le_sigma_sub_one [Nontrivial α]
 
 /-! ## Section 3: Elimination of Hamiltonian-Connected Components at `|H| = σ(G)` -/
 
-private lemma attach_card_ge_two_of_two_connected {G : SimpleGraph α} [DecidableRel G.Adj]
+lemma attach_card_ge_two_of_two_connected {G : SimpleGraph α} [DecidableRel G.Adj]
     (hG : G.Connected)
     (h2c : ∀ c : α, (G.induce {v : α | v ≠ c}).Connected)
     {L : ℕ} (hmax : ∀ a' b' : α, ∀ q : G.Walk a' b', q.IsPath → q.length ≤ L)
@@ -846,7 +846,7 @@ For `5 ≤ σ(G)`, any Hamiltonian-connected component `H` of size `|H| = σ(G)`
 degree `≥ σ(G)`) is eliminated whenever there exists a root `u ∈ H` adjacent to every heavy
 private-attachment vertex `v ∈ H` (`σ ≤ p_priv(v) * (σ - 1 - deg_H(v))`) and either such a heavy
 vertex exists or `u` is non-universal (`deg_H(u) + 1 < σ`). -/
-theorem not_nonclique_complComp_of_card_eq_sigma_of_common_nbr [Nontrivial α]
+theorem not_nonclique_complComp_of_card_eq_sigma_of_common_nbr_degH [Nontrivial α]
     (G : SimpleGraph α) [DecidableRel G.Adj] (hG : G.Connected)
     (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
       1 + secondSmallestDegree G)
@@ -855,7 +855,8 @@ theorem not_nonclique_complComp_of_card_eq_sigma_of_common_nbr [Nontrivial α]
     {a b w₀ u : α} {p : G.Walk a b} (hp : p.IsPath) (hlen : p.length = L)
     (_hw₀ : w₀ ∉ p.support)
     (hH_eq : (complComp G p w₀).card = secondSmallestDegree G)
-    (hH_deg : ∀ v ∈ complComp G p w₀, secondSmallestDegree G ≤ G.degree v)
+    (hdegH_all : ∀ v ∈ complComp G p w₀,
+      secondSmallestDegree G ≤ 2 * (G.neighborFinset v ∩ complComp G p w₀).card)
     (hham : ∀ x ∈ complComp G p w₀, ∀ y ∈ complComp G p w₀, x ≠ y →
       ∃ q : G.Walk x y, q.IsPath ∧ q.length + 1 = (complComp G p w₀).card ∧
         ∀ z ∈ q.support, z ∈ complComp G p w₀)
@@ -881,9 +882,6 @@ theorem not_nonclique_complComp_of_card_eq_sigma_of_common_nbr [Nontrivial α]
     rw [List.toFinset_card_of_nodup hp.support_nodup, Walk.length_support, hlen]
   have hHu_eq : complComp G p u = H := complComp_eq_of_mem_c huH
   have hu_nmem : u ∉ p.support := complComp_disjoint_support huH
-  have hdegH_all : ∀ v ∈ H, σ ≤ 2 * (G.neighborFinset v ∩ H).card := fun v hv =>
-    two_mul_degH_ge_sigma_of_card_ge_four G hG hσ hσ5 hmax hp hlen
-      (by omega) hv (hH_deg v hv)
   have hdegH_le : ∀ v ∈ H, (G.neighborFinset v ∩ H).card ≤ σ - 1 := fun v hv => by
     have hsub : G.neighborFinset v ∩ H ⊆ H.erase v := fun z hz =>
       Finset.mem_erase.mpr ⟨((G.mem_neighborFinset v z).mp (Finset.mem_inter.mp hz).1).ne.symm,
@@ -1345,6 +1343,36 @@ theorem not_nonclique_complComp_of_card_eq_sigma_of_common_nbr [Nontrivial α]
     omega
   · dsimp only [H, σ] at hu_nonuniv h_final_zero ⊢
     omega
+
+theorem not_nonclique_complComp_of_card_eq_sigma_of_common_nbr [Nontrivial α]
+    (G : SimpleGraph α) [DecidableRel G.Adj] (hG : G.Connected)
+    (hσ : (Finset.univ.image (distEven G)).max' (Finset.Nonempty.image Finset.univ_nonempty _) ≤
+      1 + secondSmallestDegree G)
+    (hσ5 : 5 ≤ secondSmallestDegree G)
+    {L : ℕ} (hmax : ∀ a' b' : α, ∀ q : G.Walk a' b', q.IsPath → q.length ≤ L)
+    {a b w₀ u : α} {p : G.Walk a b} (hp : p.IsPath) (hlen : p.length = L)
+    (hw₀ : w₀ ∉ p.support)
+    (hH_eq : (complComp G p w₀).card = secondSmallestDegree G)
+    (hH_deg : ∀ v ∈ complComp G p w₀, secondSmallestDegree G ≤ G.degree v)
+    (hham : ∀ x ∈ complComp G p w₀, ∀ y ∈ complComp G p w₀, x ≠ y →
+      ∃ q : G.Walk x y, q.IsPath ∧ q.length + 1 = (complComp G p w₀).card ∧
+        ∀ z ∈ q.support, z ∈ complComp G p w₀)
+    (hA2 : 2 ≤ (attachSet G p (complComp G p w₀)).card)
+    (huH : u ∈ complComp G p w₀)
+    (hu_cov : ∀ v ∈ complComp G p w₀,
+      secondSmallestDegree G ≤
+        (privAttach G p (complComp G p w₀) v).card *
+          (secondSmallestDegree G - 1 - (G.neighborFinset v ∩ complComp G p w₀).card) →
+      G.Adj u v)
+    (hu_pos : (∃ v ∈ complComp G p w₀,
+        secondSmallestDegree G ≤
+          (privAttach G p (complComp G p w₀) v).card *
+            (secondSmallestDegree G - 1 - (G.neighborFinset v ∩ complComp G p w₀).card)) ∨
+      (G.neighborFinset u ∩ complComp G p w₀).card + 1 < secondSmallestDegree G) :
+    False :=
+  not_nonclique_complComp_of_card_eq_sigma_of_common_nbr_degH G hG hσ hσ5 hmax hp hlen hw₀
+    hH_eq (fun v hv => two_mul_degH_ge_sigma_of_card_ge_four G hG hσ hσ5 hmax hp hlen
+      (by omega) hv (hH_deg v hv)) hham hA2 huH hu_cov hu_pos
 
 /-- **All-`σ ≥ 5` Elimination of `|H| = σ(G)` When At Most `2` Heavy Vertices Exist**:
 Eliminates any complement component `H` of size `|H| = σ(G)` (all vertices of degree `≥ σ(G)`)
